@@ -48,6 +48,11 @@ export const defaultSettings = {
     tagline: 'Independent Assurance. Engineering Confidence.',
     logo: '',
     logoDark: '',
+    logoHeight: 52, // px, header on desktop
+    logoHeightMobile: 42, // px, header on phones
+    logoHeightFooter: 60, // px
+    showNameWithLogo: true, // show the company name text next to an uploaded logo image
+    logoTextSize: 24, // px, size of the name text
     favicon: '',
     aboutTitle: 'Independent safety assurance for railways that people trust',
     aboutShort:
@@ -125,6 +130,8 @@ export const defaultSettings = {
     heroAlign: 'left', // left | center
     scrollProgress: true,
     glassCards: false, // frosted-glass look for cards on dark sections
+    fontSize: 16, // px, base text size for the whole website (15–19)
+    menuFontSize: 15, // px, header menu text
   },
   seo: {
     siteUrl: 'http://localhost:5173',

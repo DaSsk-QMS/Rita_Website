@@ -103,7 +103,7 @@ function Preloader() {
       {!done && (
         <motion.div className="fixed inset-0 z-[100] grid place-items-center bg-secondary" exit={{ opacity: 0, transition: { duration: 0.5 } }}>
           <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="flex flex-col items-center gap-6">
-            <Logo light />
+            <Logo light place="admin" />
             <div className="h-1 w-40 overflow-hidden rounded bg-white/10">
               <motion.div className="h-full w-1/2 bg-accent" animate={{ x: ['-100%', '200%'] }} transition={{ repeat: Infinity, duration: 1.1, ease: 'easeInOut' }} />
             </div>

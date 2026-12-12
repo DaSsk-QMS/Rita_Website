@@ -125,7 +125,7 @@ export default function Header() {
         )}
 
         <div className={`transition-all duration-500 ${transparent ? 'bg-transparent' : 'bg-white/90 shadow-[0_10px_40px_-15px_rgba(10,26,51,0.25)] backdrop-blur-xl'}`}>
-          <div className={`container-x flex items-center justify-between gap-6 transition-all duration-500 ${scrolled ? 'h-[70px]' : 'h-[84px]'}`}>
+          <div className={`container-x flex items-center justify-between gap-6 transition-all duration-500 ${scrolled ? 'min-h-[70px] py-2' : 'min-h-[84px] py-3'}`}>
             <Link to="/" aria-label="Home"><Logo light={transparent} /></Link>
 
             <nav className="hidden items-center gap-1 xl:flex" aria-label="Main">
@@ -134,7 +134,7 @@ export default function Header() {
                   <NavLink
                     to={item.path}
                     end={item.path === '/'}
-                    className={({ isActive }) => `relative flex items-center gap-1 px-3.5 py-2 text-[15px] font-semibold transition ${linkBase} ${isActive ? (transparent ? '!text-accent' : '!text-primary') : ''}`}
+                    className={({ isActive }) => `relative flex items-center gap-1 nav-link px-3 py-2 font-semibold whitespace-nowrap transition ${linkBase} ${isActive ? (transparent ? '!text-accent' : '!text-primary') : ''}`}
                   >
                     {item.label}
                     {item.children?.length > 0 && <ChevronDown size={15} className="transition group-hover:rotate-180" />}

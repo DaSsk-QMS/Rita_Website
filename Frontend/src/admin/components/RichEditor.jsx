@@ -30,7 +30,7 @@ export default function RichEditor({ value, onChange }) {
               const m = await uploadFile(file);
               const editor = ref.current.getEditor();
               const range = editor.getSelection(true);
-              editor.insertEmbed(range.index, 'image', img(m.url));
+              editor.insertEmbed(range.index, 'image', img(m.url), 'user');
             } catch (e) { toast.error(errMsg(e)); }
           };
           input.click();
@@ -38,5 +38,11 @@ export default function RichEditor({ value, onChange }) {
       },
     },
   }), []);
-  return <ReactQuill ref={ref} theme="snow" value={value} onChange={onChange} modules={modules} />;
+  // Quill re-serialises loaded HTML (and turns spaces into &nbsp;) without any edit.
+  // Only pass real user edits up, so opening a page never marks it as "unsaved".
+  const handleChange = (html, _delta, source) => {
+    if (source !== 'user') return;
+    onChange(html.replace(/&nbsp;/g, ' '));
+  };
+  return <ReactQuill ref={ref} theme="snow" value={value} onChange={handleChange} modules={modules} />;
 }

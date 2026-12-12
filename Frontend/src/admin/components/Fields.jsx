@@ -53,7 +53,7 @@ export function MediaPicker({ open, onClose, onSelect }) {
   );
 }
 
-export function ImageField({ value, onChange }) {
+export function ImageField({ value, onChange, contain, dark }) {
   const [busy, setBusy] = useState(false);
   const [picker, setPicker] = useState(false);
   const fileRef = useRef(null);
@@ -65,10 +65,10 @@ export function ImageField({ value, onChange }) {
   return (
     <div className="flex gap-3">
       <div
-        className="relative grid h-24 w-32 shrink-0 place-items-center overflow-hidden rounded-xl border bg-slate-50 text-slate-400"
+        className={`relative grid h-24 shrink-0 place-items-center overflow-hidden rounded-xl border text-slate-400 ${contain ? "w-48" : "w-32"} ${dark ? "bg-slate-800" : "bg-slate-50"}`}
         onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); onFile(e.dataTransfer.files[0]); }}
       >
-        {busy ? <Spinner /> : value ? <img src={img(value)} alt="" className="h-full w-full object-cover" /> : <ImageIcon size={28} />}
+        {busy ? <Spinner /> : value ? <img src={img(value)} alt="" className={`h-full w-full ${contain ? "object-contain p-2" : "object-cover"}`} /> : <ImageIcon size={28} />}
         {value && !busy && <button type="button" onClick={() => onChange('')} className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/60 text-white" aria-label="Remove"><X size={13} /></button>}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -161,7 +161,7 @@ export function FieldInput({ field: f, value, onChange }) {
     case 'richtext':
       return wrap(<Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-slate-100" />}><RichEditor value={value || ''} onChange={onChange} /></Suspense>);
     case 'image':
-      return wrap(<ImageField value={value} onChange={onChange} />);
+      return wrap(<ImageField value={value} onChange={onChange} contain={f.contain} dark={f.dark} />);
     case 'number':
       return wrap(<input type="number" className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value === '' ? '' : Number(e.target.value))} min={f.min} max={f.max} />);
     case 'switch':

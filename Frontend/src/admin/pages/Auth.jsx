@@ -35,7 +35,7 @@ function Shell({ title, subtitle, children, icon: Icon = LayoutDashboard }) {
         <div className="pointer-events-none absolute -bottom-20 right-0 h-80 w-80 animate-aurora rounded-full bg-accent/20 blur-3xl [animation-delay:-7s]" />
 
         <div className="relative flex h-full flex-col justify-between p-12 text-white xl:p-16">
-          <Link to="/" aria-label="Back to website"><Logo light /></Link>
+          <Link to="/" aria-label="Back to website"><Logo light place="admin" /></Link>
 
           <div>
             <motion.span initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-accent backdrop-blur">
@@ -71,7 +71,7 @@ function Shell({ title, subtitle, children, icon: Icon = LayoutDashboard }) {
       <div className="relative flex items-center justify-center overflow-hidden p-6 sm:p-10">
         <div className="bg-grid pointer-events-none absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_top_right,#000_10%,transparent_60%)]" />
         <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', damping: 24 }} className="relative w-full max-w-md">
-          <div className="mb-8 lg:hidden"><Logo /></div>
+          <div className="mb-8 lg:hidden"><Logo place="admin" /></div>
           <div className="rounded-3xl border border-slate-200/80 bg-white/90 p-8 shadow-2xl shadow-secondary/10 backdrop-blur sm:p-10">
             <span className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-primary to-secondary text-white shadow-lg shadow-primary/30"><Icon size={24} /></span>
             <h1 className="mt-6 font-heading text-3xl font-extrabold text-slate-900">{title}</h1>

@@ -3,6 +3,7 @@ import {
   Wrench, Zap, Radio, Network, Layers, LineChart, BookOpen, Users, Target, Lightbulb, Scale, Search,
   CheckCircle2, BadgeCheck, Building2, Globe, Lock, Microscope, TrafficCone, Route, Cog, HardHat,
   FileText, GraduationCap, Handshake, Rocket, Star, Leaf, AlertTriangle, Train,
+  Images, MapPinned, MessageSquareHeart, Info, Briefcase, Phone, Newspaper,
 } from 'lucide-react';
 
 /** Icons selectable in the admin panel (stored by name). */
@@ -11,6 +12,7 @@ export const ICONS = {
   Wrench, Zap, Radio, Network, Layers, LineChart, BookOpen, Users, Target, Lightbulb, Scale, Search,
   CheckCircle2, BadgeCheck, Building2, Globe, Lock, Microscope, TrafficCone, Route, Cog, HardHat,
   FileText, GraduationCap, Handshake, Rocket, Star, Leaf, AlertTriangle,
+  Images, MapPinned, MessageSquareHeart, Info, Briefcase, Phone, Newspaper,
 };
 
 export function DynIcon({ name, ...props }) {

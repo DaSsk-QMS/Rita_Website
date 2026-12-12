@@ -21,6 +21,10 @@ function applyTheme(theme = {}) {
   set('--anim-speed', String(Number(theme.animationSpeed) || 1));
   set('--hero-overlay', String(Math.min(100, Math.max(0, Number(theme.heroOverlay ?? 85))) / 100));
   document.documentElement.classList.toggle('no-anim', theme.animations === false);
+  // Base text size: every rem-based size (text, spacing) scales with it. Admin pages are not scaled.
+  const fs = Math.min(20, Math.max(14, Number(theme.fontSize) || 16));
+  set('--site-font', `${fs}px`);
+  set('--menu-size', `${Math.min(20, Math.max(12, Number(theme.menuFontSize) || 15))}px`);
 
   const fonts = [...new Set([theme.headingFont, theme.bodyFont])].filter((f) => f && !SYSTEM_FONTS.includes(f));
   const id = 'theme-fonts';

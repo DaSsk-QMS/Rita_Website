@@ -83,7 +83,7 @@ export default function Footer() {
 
       <div className="container-x relative grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-12">
         <div className="lg:col-span-4">
-          <Logo light />
+          <Logo light place="footer" />
           <p className="mt-6 max-w-sm text-sm leading-relaxed">{f.about}</p>
           <p className="mt-4 font-heading text-sm font-semibold text-accent">{g.tagline}</p>
           <SocialLinks className="mt-6" itemClass="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition hover:-translate-y-1 hover:bg-accent hover:text-secondary" />

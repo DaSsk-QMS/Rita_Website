@@ -40,6 +40,7 @@ export default function AdminApp() {
     <>
       <title>Admin Panel</title>
       <meta name="robots" content="noindex,nofollow" />
+      <div className="admin-root contents">
       <Routes>
         <Route path="login" element={<Login />} />
         <Route path="forgot-password" element={<ForgotPassword />} />
@@ -71,6 +72,7 @@ export default function AdminApp() {
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Route>
       </Routes>
+      </div>
     </>
   );
 }

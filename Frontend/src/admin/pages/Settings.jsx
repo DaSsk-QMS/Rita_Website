@@ -23,11 +23,17 @@ const F = {
     { name: 'siteName', label: 'Company / site name', required: true },
     { name: 'shortName', label: 'Short name', half: true },
     { name: 'tagline', label: 'Tagline', half: true },
-    { name: 'logoText', label: 'Logo text (used when no logo image)', half: true },
-    { name: 'logoSubText', label: 'Logo sub-text', half: true },
-    { name: 'logo', label: 'Logo (on light background)', type: 'image' },
-    { name: 'logoDark', label: 'Logo for dark backgrounds (header over hero, footer)', type: 'image' },
-    { name: 'favicon', label: 'Favicon (square PNG/SVG/ICO)', type: 'image' },
+    { name: 'logoText', label: 'Name shown next to the logo', half: true, help: 'e.g. RITA. Also used when no logo image is uploaded.' },
+    { name: 'logoSubText', label: 'Line under the name', half: true, help: 'e.g. System Assurance. Leave empty to hide.' },
+    { name: 'logo', label: 'Logo (on light background)', type: 'image', contain: true, help: 'Best: transparent PNG or SVG, trimmed with no empty border. Icon-only logo: 512 × 512 px. Logo with name: about 600 × 160 px (at least 2× the display height, so it stays sharp).' },
+    { name: 'logoDark', label: 'Logo for dark backgrounds (header over hero, footer)', type: 'image', contain: true, dark: true, help: 'Same size as above, in white/light colours. If empty, the normal logo is used.' },
+    { section: 'Logo size & name' },
+    { name: 'showNameWithLogo', label: 'Show the name text next to the logo image', type: 'switch', help: 'Turn off if your logo image already contains the company name.' },
+    { name: 'logoHeight', label: 'Logo height – header, computer (px)', type: 'number', min: 24, max: 120, half: true, help: 'Recommended 44–72' },
+    { name: 'logoHeightMobile', label: 'Logo height – header, phone (px)', type: 'number', min: 20, max: 90, half: true, help: 'Recommended 36–52' },
+    { name: 'logoHeightFooter', label: 'Logo height – footer (px)', type: 'number', min: 24, max: 140, half: true, help: 'Recommended 50–80' },
+    { name: 'logoTextSize', label: 'Name text size (px)', type: 'number', min: 14, max: 48, half: true, help: 'Recommended 20–30' },
+    { name: 'favicon', label: 'Favicon (square PNG/SVG/ICO)', type: 'image', contain: true, help: 'Square image, 512 × 512 px recommended (at least 192 × 192).' },
     { section: 'Header' },
     { name: 'headerCtaText', label: 'Header button text (empty = hidden)', half: true },
     { name: 'headerCtaLink', label: 'Header button link', half: true },
@@ -101,7 +107,7 @@ const F = {
       { name: 'path', label: 'Link (e.g. /about or https://…)' },
       { name: 'autoServices', label: 'Auto dropdown with all services', type: 'switch' },
       { name: 'hidden', label: 'Hide this item', type: 'switch' },
-      { name: 'children', label: 'Custom dropdown links', type: 'repeater', itemLabel: 'Sub-link', fields: [{ name: 'label', label: 'Label' }, { name: 'path', label: 'Link' }] },
+      { name: 'children', label: 'Custom dropdown links', type: 'repeater', itemLabel: 'Sub-link', fields: [{ name: 'label', label: 'Label' }, { name: 'path', label: 'Link' }, { name: 'text', label: 'Short description (optional)' }, { name: 'icon', label: 'Icon name (optional, e.g. Building2, Images, MapPinned)' }] },
     ],
   },
   contact: [
@@ -146,6 +152,9 @@ const F = {
     { name: 'cursorGlow', label: 'Soft light that follows the mouse', type: 'switch', half: true },
     { name: 'scrollProgress', label: 'Reading progress bar at the top', type: 'switch', half: true },
     { name: 'glassCards', label: 'Frosted-glass cards on dark sections', type: 'switch', half: true },
+    { section: 'Text size' },
+    { name: 'fontSize', label: 'Website text size', type: 'select', required: true, half: true, help: 'Scales all text and spacing on the public website (not the admin panel).', options: [{ value: 15, label: 'Small (15 px)' }, { value: 16, label: 'Normal (16 px)' }, { value: 17, label: 'Large (17 px)' }, { value: 18, label: 'Extra large (18 px)' }, { value: 19, label: 'Huge (19 px)' }] },
+    { name: 'menuFontSize', label: 'Header menu text size', type: 'select', required: true, half: true, options: [{ value: 14, label: '14 px' }, { value: 15, label: '15 px (default)' }, { value: 16, label: '16 px' }, { value: 17, label: '17 px' }, { value: 18, label: '18 px' }] },
     { section: 'Home hero (slideshow)' },
     { name: 'heroPattern', label: 'Animated hero background', type: 'select', required: true, half: true, options: [{ value: 'rails', label: 'Moving rail lines' }, { value: 'grid', label: 'Engineering grid' }, { value: 'dots', label: 'Dots' }, { value: 'none', label: 'None' }] },
     { name: 'heroAlign', label: 'Hero text position', type: 'select', required: true, half: true, options: [{ value: 'left', label: 'Left' }, { value: 'center', label: 'Centre' }] },
@@ -239,6 +248,61 @@ const PRESETS = [
   { name: 'Safety Green', primary: '#15803d', secondary: '#0a1f12', accent: '#f59e0b', surface: '#f3f9f4' },
   { name: 'Steel & Gold', primary: '#1e3a5f', secondary: '#0b1522', accent: '#d4a017', surface: '#f4f6f9' },
 ];
+
+// Grouped header menu: company pages under "About", services auto-listed, short top level.
+const RECOMMENDED_MENU = [
+  { label: 'Home', path: '/' },
+  { label: 'About', path: '/about', children: [
+    { label: 'About RITA', path: '/about', text: 'Who we are, mission and values', icon: 'ShieldCheck' },
+    { label: 'Our Clients', path: '/clients', text: 'Organisations we work with', icon: 'Building2' },
+    { label: 'Gallery', path: '/gallery', text: 'Projects, audits and events', icon: 'Images' },
+    { label: 'Areas We Serve', path: '/locations', text: 'Telangana and across India', icon: 'MapPinned' },
+    { label: 'Client Feedback', path: '/feedback', text: 'Share your experience', icon: 'MessageSquareHeart' },
+  ] },
+  { label: 'Services', path: '/services', autoServices: true },
+  { label: 'Insights', path: '/blog' },
+  { label: 'Careers', path: '/careers' },
+  { label: 'Contact', path: '/contact' },
+];
+
+/** Shows the logo exactly as the header and footer will, with the image's real pixel size. */
+function LogoPreview({ general: g }) {
+  const [dims, setDims] = useState({});
+  const read = (key) => (e) => { const { naturalWidth: w, naturalHeight: h } = e.currentTarget; setDims((d) => ({ ...d, [key]: { w, h } })); };
+  const H = Number(g.logoHeight) || 52; const F = Number(g.logoHeightFooter) || 60; const T = Number(g.logoTextSize) || 24;
+  const showName = !(g.logo || g.logoDark) || g.showNameWithLogo !== false;
+  const nameBlock = (light) => showName && (
+    <span className="leading-none">
+      <span className={`block font-heading font-extrabold ${light ? 'text-white' : 'text-slate-900'}`} style={{ fontSize: T }}>{g.logoText || g.shortName}</span>
+      {g.logoSubText && <span className={`mt-1 block font-semibold uppercase tracking-[0.25em] ${light ? 'text-white/70' : 'text-primary'}`} style={{ fontSize: Math.max(9, Math.round(T * 0.42)) }}>{g.logoSubText}</span>}
+    </span>
+  );
+  const row = (src, key, light, height, label) => (
+    <div className={`rounded-xl p-4 ${light ? 'bg-secondary' : 'border bg-white'}`}>
+      <p className={`mb-3 text-xs font-semibold ${light ? 'text-white/60' : 'text-slate-500'}`}>{label}</p>
+      <div className="flex items-center gap-3">
+        {src ? <img src={img(src)} alt="" onLoad={read(key)} style={{ height }} className="w-auto max-w-[260px] object-contain" /> : <span className="grid aspect-square place-items-center rounded-xl bg-gradient-to-br from-primary to-secondary text-xs font-bold text-white" style={{ height }}>LOGO</span>}
+        {nameBlock(light)}
+      </div>
+      {src && dims[key] && (
+        <p className={`mt-3 text-xs ${light ? 'text-white/60' : 'text-slate-500'}`}>
+          Image: {dims[key].w} × {dims[key].h} px
+          {dims[key].h < height * 2 && <span className="ml-2 font-semibold text-amber-500">Low resolution for this size: upload at least {height * 2} px tall for sharp display.</span>}
+        </p>
+      )}
+    </div>
+  );
+  return (
+    <div className="mt-6 space-y-3">
+      <p className="font-heading font-bold text-slate-800">Logo preview (actual size)</p>
+      <div className="grid gap-3 lg:grid-cols-2">
+        {row(g.logo || g.logoDark, 'light', false, H, 'Header (white background)')}
+        {row(g.logoDark || g.logo, 'dark', true, H, 'Header over slideshow')}
+      </div>
+      {row(g.logoDark || g.logo, 'footer', true, F, 'Footer')}
+    </div>
+  );
+}
 
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const iframeSrc = (v) => (typeof v === 'string' && v.includes('<iframe') ? (v.match(/src=["']([^"']+)["']/) || [])[1] || v : v);
@@ -536,7 +600,10 @@ export default function Settings() {
             >
               {section === 'menu' ? (
                 <>
-                  <p className="mb-4 text-sm text-slate-500">Items appear in the header (and footer quick links) in this order. Turn on <b>Auto dropdown</b> to list all services under an item, or add custom dropdown links.</p>
+                  <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+                    <p className="max-w-xl text-sm text-slate-500">Items appear in the header (and footer quick links) in this order. Turn on <b>Auto dropdown</b> to list all services under an item, or add custom dropdown links. Fewer top-level items (5–7) keep the header clean.</p>
+                    <button type="button" onClick={() => { setSection('menu')(RECOMMENDED_MENU); toast.success('Recommended menu loaded — review and click Save changes'); }} className={abtnGhost}><Sparkles size={15} /> Use recommended menu</button>
+                  </div>
                   <FieldInput field={F.menu} value={draft.menu} onChange={setSection('menu')} />
                 </>
               ) : (
@@ -545,12 +612,7 @@ export default function Settings() {
               {section === 'contact' && draft.contact.mapEmbed && (
                 <div className="mt-5 overflow-hidden rounded-xl border"><iframe title="Map preview" src={iframeSrc(draft.contact.mapEmbed)} className="h-64 w-full border-0" loading="lazy" /></div>
               )}
-              {section === 'general' && (draft.general.logo || draft.general.logoDark) && (
-                <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                  {draft.general.logo && <div className="grid h-24 place-items-center rounded-xl border bg-white"><img src={img(draft.general.logo)} alt="Logo" className="max-h-14" /></div>}
-                  {draft.general.logoDark && <div className="grid h-24 place-items-center rounded-xl bg-secondary"><img src={img(draft.general.logoDark)} alt="Dark logo" className="max-h-14" /></div>}
-                </div>
-              )}
+              {section === 'general' && <LogoPreview general={draft.general} />}
             </Panel>
             {tab === 'theme' && <div className="xl:sticky xl:top-20 xl:col-span-2"><ThemePreview theme={draft.theme} setTheme={setSection('theme')} /></div>}
             {tab === 'seo' && <div className="xl:sticky xl:top-20 xl:col-span-2"><SeoPreview seo={draft.seo} contact={draft.contact} /></div>}
