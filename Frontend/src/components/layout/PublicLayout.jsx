@@ -8,7 +8,7 @@ import { useSite } from '../../context/SiteContext.jsx';
 import { SOCIAL_ICONS } from '../../lib/icons.jsx';
 import { trackPageView } from '../../lib/analytics.js';
 import { PageLoader } from '../ui/Loaders.jsx';
-import { Logo } from '../ui/Common.jsx';
+import { Logo, useLogoCard } from '../ui/Common.jsx';
 import { SiteSchema } from '../ui/Seo.jsx';
 import { img } from '../../lib/api.js';
 
@@ -93,7 +93,8 @@ function FloatingButtons() {
 /** Brand mark for the loading screen: uploaded logo (dark-background version first), else the built-in shield. */
 function LoaderMark({ g, size }) {
   const src = g.logoDark || g.logo;
-  if (src && g.logoCard !== 'never' && (!g.logoDark || g.logoDark === g.logo || g.logoCard === 'always')) {
+  const card = useLogoCard(g, src, true);
+  if (src && card) {
     // Normal logo on the dark loading screen: show it on a white card so its colours stay clear.
     return (
       <span className="grid place-items-center rounded-2xl bg-white p-3 shadow-2xl shadow-black/40">

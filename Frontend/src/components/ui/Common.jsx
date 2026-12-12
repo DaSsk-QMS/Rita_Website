@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Home } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -6,6 +6,60 @@ import { Reveal, SplitText } from './Motion.jsx';
 import { useSite } from '../../context/SiteContext.jsx';
 import { img } from '../../lib/api.js';
 import { breadcrumbLd } from '../../lib/schema.js';
+
+// ---- Is a logo image mostly dark? (decides the white card on dark backgrounds in "automatic" mode)
+const toneCache = new Map();
+function measureTone(url) {
+  if (toneCache.has(url)) return toneCache.get(url);
+  const p = new Promise((resolve) => {
+    try {
+      const saved = sessionStorage.getItem('logo-tone:' + url);
+      if (saved) return resolve(saved === 'dark');
+    } catch { /* ignore */ }
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        const w = (c.width = 96); const h = (c.height = Math.max(1, Math.round((96 * im.naturalHeight) / (im.naturalWidth || 1))));
+        const x = c.getContext('2d', { willReadFrequently: true });
+        x.drawImage(im, 0, 0, w, h);
+        const d = x.getImageData(0, 0, w, h).data;
+        let lum = 0; let n = 0; let opaqueLight = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] < 40) continue;
+          const l = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+          lum += l; n++; if (l > 0.92) opaqueLight++;
+        }
+        // Transparent artwork that is mostly dark/saturated colour → hard to see on dark blue.
+        const dark = n > 0 && lum / n < 0.6 && opaqueLight / n < 0.6;
+        try { sessionStorage.setItem('logo-tone:' + url, dark ? 'dark' : 'light'); } catch { /* ignore */ }
+        resolve(dark);
+      } catch { resolve(false); }
+    };
+    im.onerror = () => resolve(false);
+    im.src = url;
+  });
+  toneCache.set(url, p);
+  return p;
+}
+
+/** true when the logo should sit on a white card on a dark background (setting: auto | always | never). */
+export function useLogoCard(general = {}, src, onDark) {
+  const mode = general.logoCard || 'auto';
+  const url = src ? img(src) : '';
+  const [dark, setDark] = useState(() => (!general.logoDark || general.logoDark === general.logo ? true : null));
+  useEffect(() => {
+    if (!url || mode !== 'auto' || !onDark) return undefined;
+    if (!general.logoDark || general.logoDark === general.logo) { setDark(true); return undefined; }
+    let live = true;
+    measureTone(url).then((v) => live && setDark(v));
+    return () => { live = false; };
+  }, [url, mode, onDark, general.logoDark, general.logo]);
+  if (!src || mode === 'never') return false;
+  if (mode === 'always') return true;
+  return !!onDark && !!dark;
+}
 
 /**
  * Site logo with the company name. Sizes and "name next to logo" are set in Admin › Settings › General.
@@ -16,8 +70,7 @@ export function Logo({ light = false, className = '', place = 'header' }) {
   const g = settings.general || {};
   const src = light ? g.logoDark || g.logo : g.logo;
   // A normal (dark-coloured) logo on a dark background sits on a white card so it stays clear.
-  const card = g.logoCard || 'auto';
-  const chip = !!src && card !== 'never' && (card === 'always' || (light && (!g.logoDark || g.logoDark === g.logo)));
+  const chip = useLogoCard(g, src, light);
   const clamp = (v, d, min, max) => Math.min(max, Math.max(min, Number(v) || d));
   const admin = place === 'admin';
   const h = place === 'footer' ? clamp(g.logoHeightFooter, 60, 24, 140) : admin ? 40 : clamp(g.logoHeight, 60, 24, 120);

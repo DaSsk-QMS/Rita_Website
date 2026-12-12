@@ -13,6 +13,7 @@ import { defaultSettings } from '../../data/defaults.js';
 import { PageHeader, Panel, ConfirmButton, abtnGhost, abtnPrimary, abtnDanger } from '../components/UI.jsx';
 import { FieldGrid, FieldInput, Switch } from '../components/Fields.jsx';
 import { PageLoader, Spinner } from '../../components/ui/Loaders.jsx';
+import { useLogoCard } from '../../components/ui/Common.jsx';
 
 // ---------------------------------------------------------------- field definitions
 const FONTS = ['Inter', 'Plus Jakarta Sans', 'Poppins', 'Montserrat', 'Manrope', 'DM Sans', 'Outfit', 'Sora', 'Space Grotesk', 'Lexend', 'Urbanist', 'Figtree', 'Raleway', 'Roboto', 'Open Sans', 'Lato', 'Nunito', 'Work Sans', 'Playfair Display', 'Merriweather', 'system-ui', 'Georgia', 'Arial'];
@@ -29,7 +30,7 @@ const F = {
     { name: 'logoDark', label: 'Logo for dark backgrounds (header over hero, footer)', type: 'image', contain: true, dark: true, help: 'Same size as above, in white/light colours. If empty, the normal logo is used.' },
     { section: 'Logo size & name' },
     { name: 'showNameWithLogo', label: 'Show the name text next to the logo image', type: 'switch', help: 'Turn off if your logo image already contains the company name.' },
-    { name: 'logoCard', label: 'White card behind the logo', type: 'select', options: [{ value: 'auto', label: 'Automatic – on dark backgrounds when no separate light logo is uploaded' }, { value: 'always', label: 'Always' }, { value: 'never', label: 'Never' }], help: 'Keeps a coloured logo clear on the dark slideshow, footer and loading screen.' },
+    { name: 'logoCard', label: 'White card behind the logo', type: 'select', options: [{ value: 'auto', label: 'Automatic – only when the logo is dark-coloured and shown on a dark background' }, { value: 'always', label: 'Always' }, { value: 'never', label: 'Never' }], help: 'Keeps a coloured logo clear on the dark slideshow, footer and loading screen.' },
     { name: 'logoHeight', label: 'Logo height – header, computer (px)', type: 'number', min: 24, max: 120, half: true, help: 'Recommended 44–72' },
     { name: 'logoHeightMobile', label: 'Logo height – header, phone (px)', type: 'number', min: 20, max: 90, half: true, help: 'Recommended 36–52' },
     { name: 'logoHeightFooter', label: 'Logo height – footer (px)', type: 'number', min: 24, max: 140, half: true, help: 'Recommended 50–80' },
@@ -273,7 +274,9 @@ function LogoPreview({ general: g }) {
   const read = (key) => (e) => { const { naturalWidth: w, naturalHeight: h } = e.currentTarget; setDims((d) => ({ ...d, [key]: { w, h } })); };
   const H = Number(g.logoHeight) || 60; const F = Number(g.logoHeightFooter) || 60; const T = Number(g.logoTextSize) || 22;
   const showName = !(g.logo || g.logoDark) || g.showNameWithLogo !== false;
-  const card = (light) => (g.logoCard || 'auto') !== 'never' && (g.logoCard === 'always' || (light && (!g.logoDark || g.logoDark === g.logo)));
+  const cardOnDark = useLogoCard(g, g.logoDark || g.logo, true);
+  const cardOnLight = useLogoCard(g, g.logo || g.logoDark, false);
+  const card = (light) => (light ? cardOnDark : cardOnLight);
   const nameBlock = (light) => showName && (
     <span className="leading-none">
       <span className={`block font-heading font-extrabold ${light ? 'text-white' : 'text-slate-900'}`} style={{ fontSize: T }}>{g.logoText || g.shortName}</span>
