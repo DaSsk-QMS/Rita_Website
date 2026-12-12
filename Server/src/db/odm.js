@@ -343,6 +343,12 @@ class MemoryDriver {
     for (const [id, r] of t) if (r.createdAt && new Date(r.createdAt) < date) t.delete(id);
   }
   async close() {}
+  // File store (copies of uploaded files)
+  get files() { return (this._files ||= new Map()); }
+  async filePut(name, mime, buf) { this.files.set(name, { mime, data: Buffer.from(buf) }); }
+  async fileGet(name) { const f = this.files.get(name); return f ? { mime: f.mime, data: Buffer.from(f.data) } : null; }
+  async fileDelete(name) { this.files.delete(name); }
+  async fileNames() { return [...this.files.keys()]; }
   // Atomic counters
   async counterEnsure(key, start) { this.counters ??= new Map(); if (!this.counters.has(key)) this.counters.set(key, start); }
   async counterIncr(key, start) { await this.counterEnsure(key, start); const v = this.counters.get(key) + 1; this.counters.set(key, v); return v; }
@@ -420,6 +426,43 @@ class MySqlDriver {
     await this.pool.query(`DELETE FROM ${this.t(name)} WHERE \`createdAt\` < ?`, [date]);
   }
   async close() { await this.pool.end(); }
+  // File store: a copy of every uploaded file, so a redeploy that wipes the disk loses nothing.
+  // Kept out of the JSON document tables (and their read cache) on purpose.
+  async fileEnsure() {
+    if (this.filesReady) return;
+    await this.pool.query(
+      `CREATE TABLE IF NOT EXISTS ${this.t('file_store')} (
+        \`name\` VARCHAR(191) NOT NULL PRIMARY KEY,
+        \`mime\` VARCHAR(120) NOT NULL,
+        \`size\` INT UNSIGNED NOT NULL,
+        \`data\` LONGBLOB NOT NULL,
+        \`createdAt\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
+    );
+    this.filesReady = true;
+  }
+  async filePut(name, mime, buf) {
+    await this.fileEnsure();
+    // execute() = prepared statement: the bytes go over the wire as binary, not as a hex string twice the size.
+    await this.pool.execute(
+      `INSERT INTO ${this.t('file_store')} (\`name\`, \`mime\`, \`size\`, \`data\`) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE \`mime\` = VALUES(\`mime\`), \`size\` = VALUES(\`size\`), \`data\` = VALUES(\`data\`)`,
+      [name, mime, buf.length, buf]
+    );
+  }
+  async fileGet(name) {
+    await this.fileEnsure();
+    const [rows] = await this.pool.query(`SELECT \`mime\`, \`data\` FROM ${this.t('file_store')} WHERE \`name\` = ?`, [name]);
+    return rows.length ? { mime: rows[0].mime, data: rows[0].data } : null;
+  }
+  async fileDelete(name) {
+    await this.fileEnsure();
+    await this.pool.query(`DELETE FROM ${this.t('file_store')} WHERE \`name\` = ?`, [name]);
+  }
+  async fileNames() {
+    await this.fileEnsure();
+    const [rows] = await this.pool.query(`SELECT \`name\` FROM ${this.t('file_store')}`);
+    return rows.map((r) => r.name);
+  }
   // Atomic counters: a single SQL statement per increment, safe with concurrent requests / multiple processes.
   async counterEnsure(key, start) {
     await this.pool.query(
@@ -488,6 +531,14 @@ export async function disconnect() {
 const driver = () => {
   if (!state.driver) throw new Error('Database is not connected');
   return state.driver;
+};
+
+/** Stored copies of uploaded files (name = path under the uploads folder, e.g. "logo.png" or "resumes/cv.pdf"). */
+export const fileStore = {
+  put: (name, mime, buf) => driver().filePut(name, mime, buf),
+  get: (name) => driver().fileGet(name),
+  delete: (name) => driver().fileDelete(name),
+  names: () => driver().fileNames(),
 };
 
 /** Persistent atomic counters (e.g. total site visits). `start` is the initial value. */

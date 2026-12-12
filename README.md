@@ -57,7 +57,7 @@ Environment variables: `NODE_ENV=production`, `JWT_SECRET` (32+ random chars), `
 - Leave `JWT_SECRET` empty to let the server generate and store a strong key.
 - A Content-Security-Policy is sent by default (`CSP=off` disables it in an emergency).
 - Uploads are checked by type and extension; resumes are never publicly served.
-- Set `UPLOAD_DIR` to a folder outside the app so redeploys do not delete uploaded images.
+- Uploaded images and resumes are copied into MySQL (`file_store` table) and restored automatically if the disk copy disappears, so redeploys never lose uploads. In production the disk copy lives in `~/rita-uploads` (outside the app) unless `UPLOAD_DIR` is set.
 
 ## Notes
 - `.env` files are not committed. Use the `.env.example` files as templates.

@@ -10,6 +10,7 @@ import { asyncH } from '../utils/crud.js';
 import { getSettings, publicSettings } from '../utils/settings.js';
 import { sendMail, layout, detailsTable, esc } from '../utils/email.js';
 import { uploadResume } from '../middleware/upload.js';
+import { backupUpload } from '../utils/uploadStore.js';
 
 const r = Router();
 const formLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 15, message: { message: 'Too many submissions. Please try again later.' } });
@@ -195,6 +196,7 @@ r.post(
   '/applications',
   formLimiter,
   uploadResume.single('resume'),
+  backupUpload('resumes'),
   asyncH(async (req, res) => {
     const b = req.body || {};
     const data = {

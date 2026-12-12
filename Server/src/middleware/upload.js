@@ -1,12 +1,44 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import multer from 'multer';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const UPLOAD_DIR = process.env.UPLOAD_DIR ? path.resolve(process.env.UPLOAD_DIR) : path.resolve(__dirname, '../../uploads');
-fs.mkdirSync(path.join(UPLOAD_DIR, 'resumes'), { recursive: true });
+/** The old default, inside the app folder. A redeploy can replace this folder. */
+export const LEGACY_UPLOAD_DIR = path.resolve(__dirname, '../../uploads');
+
+/**
+ * Where uploads are kept on disk:
+ * 1. UPLOAD_DIR from the environment, if set.
+ * 2. In production, a folder in the hosting account's home directory (~/rita-uploads),
+ *    outside the deployed app, so a redeploy (e.g. Hostinger Git deploy) doesn't touch it.
+ * 3. Otherwise the app's own uploads folder.
+ * Every upload is also copied into the database (see utils/uploadStore.js), so files come back
+ * even if the disk folder is ever lost.
+ */
+function pickUploadDir() {
+  const tryDir = (d) => {
+    try { fs.mkdirSync(path.join(d, 'resumes'), { recursive: true }); fs.accessSync(d, fs.constants.W_OK); return d; } catch { return null; }
+  };
+  if (process.env.UPLOAD_DIR) {
+    const d = path.resolve(process.env.UPLOAD_DIR);
+    if (tryDir(d)) return { dir: d, source: 'env' };
+    console.warn(`⚠️  UPLOAD_DIR ${d} is not writable, using a fallback folder`);
+  }
+  if (process.env.NODE_ENV === 'production') {
+    const home = os.homedir();
+    const d = home && path.join(home, 'rita-uploads');
+    if (d && !LEGACY_UPLOAD_DIR.startsWith(d) && tryDir(d)) return { dir: d, source: 'home' };
+  }
+  tryDir(LEGACY_UPLOAD_DIR);
+  return { dir: LEGACY_UPLOAD_DIR, source: 'app' };
+}
+const picked = pickUploadDir();
+export const UPLOAD_DIR = picked.dir;
+/** 'env' | 'home' | 'app' — 'app' means the folder can be replaced by a redeploy. */
+export const UPLOAD_DIR_SOURCE = picked.source;
 
 const storage = (sub = '') =>
   multer.diskStorage({

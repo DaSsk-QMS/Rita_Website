@@ -8,7 +8,8 @@ import {
 } from '../models/index.js';
 import { dbInfo } from '../db/odm.js';
 import { getSettings } from './settings.js';
-import { UPLOAD_DIR } from '../middleware/upload.js';
+import { UPLOAD_DIR, UPLOAD_DIR_SOURCE } from '../middleware/upload.js';
+import { storedNames, status as uploadStatus } from './uploadStore.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.resolve(__dirname, '../../../Frontend/dist');
@@ -61,7 +62,9 @@ export async function siteHealth(req) {
   const prod = process.env.NODE_ENV === 'production';
   if (!prod) add('warning', 'Server', 'Not running in production mode', 'Set NODE_ENV=production on the live server for security headers, HSTS and faster responses.', null);
   if (!fs.existsSync(DIST_DIR)) add('info', 'Server', 'Website build not found on this server', 'Run "npm run build" so the API also serves the website (single-app hosting).', null);
-  if (!process.env.UPLOAD_DIR) add('warning', 'Server', 'Uploads are stored inside the app folder', 'A redeploy can delete uploaded images. Set UPLOAD_DIR to a folder outside the app and back it up.', null);
+  const backedUp = db.type === 'mysql';
+  if (!backedUp && UPLOAD_DIR_SOURCE === 'app') add('warning', 'Server', 'Uploads are stored inside the app folder', 'A redeploy can delete uploaded images. Connect MySQL (uploads are then copied into the database) or set UPLOAD_DIR to a folder outside the app.', null);
+  if (uploadStatus.lastError) add('warning', 'Server', 'An upload could not be copied to the database', `${uploadStatus.lastError}. The file is on disk but may be lost on the next redeploy. Ask the host to raise MySQL max_allowed_packet, or upload a smaller file.`, '/admin/media');
   let uploadsWritable = true;
   try { fs.accessSync(UPLOAD_DIR, fs.constants.W_OK); } catch { uploadsWritable = false; add('critical', 'Server', 'Upload folder is not writable', 'Image and resume uploads will fail.', null); }
   const uploads = folderStats(UPLOAD_DIR);
@@ -142,8 +145,9 @@ export async function siteHealth(req) {
     GalleryItem.find().lean(), Client.find().lean(), TeamMember.find().lean(), Testimonial.find().lean(), Location.find().lean(), Media.countDocuments(),
   ]);
   collectUploads([s, posts, services, slides, gallery, clients, team, testimonials, locations], refs);
-  const missing = [...refs].filter((f) => !fs.existsSync(path.join(UPLOAD_DIR, path.normalize(f).replace(/^(\.\.[/\\])+/, ''))));
-  if (missing.length) add('critical', 'Content', `${missing.length} image(s) used on the site are missing on the server`, `Probably removed by a redeploy: ${missing.slice(0, 6).join(', ')}${missing.length > 6 ? '…' : ''}. Re-upload them.`, '/admin/media');
+  const stored = await storedNames();
+  const missing = [...refs].filter((f) => !stored.has(f) && !fs.existsSync(path.join(UPLOAD_DIR, path.normalize(f).replace(/^(\.\.[/\\])+/, ''))));
+  if (missing.length) add('critical', 'Content', `${missing.length} image(s) used on the site are missing on the server`, `These were lost before uploads were backed up in the database: ${missing.slice(0, 6).join(', ')}${missing.length > 6 ? '…' : ''}. Re-upload them once; new uploads are kept safe.`, '/admin/media');
 
   // ---------- Leads ----------
   const [staleEnq, overdue, newApps] = await Promise.all([
@@ -178,7 +182,7 @@ export async function siteHealth(req) {
       load: os.loadavg().map((n) => +n.toFixed(2)),
       platform: `${os.type()} ${os.arch()}`,
       database: { ok: dbOk, type: db.type, latencyMs: dbLatency },
-      uploads: { ...uploads, writable: uploadsWritable, external: !!process.env.UPLOAD_DIR, mediaItems: media },
+      uploads: { ...uploads, writable: uploadsWritable, external: UPLOAD_DIR_SOURCE !== 'app', location: UPLOAD_DIR_SOURCE, backedUpInDb: backedUp, mediaItems: media },
       websiteBuilt: fs.existsSync(DIST_DIR),
       https,
       smtp: smtpOn,

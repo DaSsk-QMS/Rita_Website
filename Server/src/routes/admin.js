@@ -10,6 +10,7 @@ import { siteHealth } from '../utils/health.js';
 import { protect, authorize } from '../middleware/auth.js';
 import { auditWrites, passwordProblem } from '../middleware/security.js';
 import { uploadImage, UPLOAD_DIR } from '../middleware/upload.js';
+import { backupUpload, restoreFile, deleteFile } from '../utils/uploadStore.js';
 import { crudRouter, asyncH, toCsv } from '../utils/crud.js';
 import { getSettings, updateSettings } from '../utils/settings.js';
 import { sendMail, verifySmtp, layout, esc } from '../utils/email.js';
@@ -153,6 +154,7 @@ r.get(
     const a = await Application.findById(req.params.id).lean();
     if (!a?.resume) return res.status(404).json({ message: 'No resume' });
     const file = path.join(UPLOAD_DIR, 'resumes', path.basename(a.resume));
+    await restoreFile(`resumes/${path.basename(a.resume)}`);
     if (!fs.existsSync(file)) return res.status(404).json({ message: 'File missing' });
     res.download(file, `${a.name.replace(/[^a-z0-9]+/gi, '_')}_resume${path.extname(file)}`);
   })
@@ -238,6 +240,7 @@ r.post(
 r.post(
   '/upload',
   uploadImage.single('file'),
+  backupUpload(),
   asyncH(async (req, res) => {
     if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
     const media = await Media.create({
@@ -252,7 +255,7 @@ r.delete(
   '/media/:id',
   asyncH(async (req, res) => {
     const m = await Media.findByIdAndDelete(req.params.id);
-    if (m?.filename) fs.promises.unlink(path.join(UPLOAD_DIR, m.filename)).catch(() => {});
+    if (m?.filename) await deleteFile(m.filename);
     res.json({ ok: true });
   })
 );

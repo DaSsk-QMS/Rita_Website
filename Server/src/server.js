@@ -12,7 +12,8 @@ import rateLimit from 'express-rate-limit';
 import { connectDB } from './config/db.js';
 import { AppSecret, visitCounter } from './models/index.js';
 import { ensureSeed } from './seed/seed.js';
-import { UPLOAD_DIR } from './middleware/upload.js';
+import { UPLOAD_DIR, UPLOAD_DIR_SOURCE } from './middleware/upload.js';
+import { restoreOnRequest, syncUploads } from './utils/uploadStore.js';
 import authRoutes from './routes/auth.js';
 import publicRoutes from './routes/public.js';
 import adminRoutes from './routes/admin.js';
@@ -88,7 +89,7 @@ if (process.env.NODE_ENV !== 'test') app.use(morgan(process.env.NODE_ENV === 'pr
 
 // Uploaded files (resumes are private and only downloadable through the admin API)
 app.use('/uploads/resumes', (req, res) => res.status(403).json({ message: 'Forbidden' }));
-app.use('/uploads', uploadHeaders, express.static(UPLOAD_DIR, { maxAge: '7d', dotfiles: 'deny', index: false }));
+app.use('/uploads', uploadHeaders, restoreOnRequest, express.static(UPLOAD_DIR, { maxAge: '7d', dotfiles: 'deny', index: false }));
 
 // API
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 1500, standardHeaders: true, legacyHeaders: false }));
@@ -124,6 +125,8 @@ async function start() {
     await ensureJwtSecret();
     await ensureSeed();
     await visitCounter.ensure();
+    console.log(`🗂️  Uploads folder: ${UPLOAD_DIR} (${UPLOAD_DIR_SOURCE})`);
+    await syncUploads();
     app.listen(PORT, () => console.log(`🚀 API running on http://localhost:${PORT}`));
   } catch (err) {
     console.error('❌ Failed to start:', err.message);

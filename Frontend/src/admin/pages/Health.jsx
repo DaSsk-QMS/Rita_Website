@@ -49,7 +49,7 @@ export default function Health() {
     [Database, 'Database', `${sv.database.type === 'mysql' ? 'MySQL' : sv.database.type === 'memory' ? 'In-memory (temporary)' : 'Not connected'} · ${sv.database.latencyMs} ms`, sv.database.ok && sv.database.type === 'mysql'],
     [Lock, 'HTTPS', sv.https ? 'Secure' : 'Not secure', sv.https],
     [Mail, 'Email (SMTP)', sv.smtp ? 'Configured' : 'Not configured', sv.smtp],
-    [HardDrive, 'Uploads', `${sv.uploads.files} files · ${size(sv.uploads.bytes)}`, sv.uploads.writable && sv.uploads.external],
+    [HardDrive, 'Uploads', `${sv.uploads.files} files · ${size(sv.uploads.bytes)}${sv.uploads.backedUpInDb ? ' · backed up in database' : ''}`, sv.uploads.writable && (sv.uploads.external || sv.uploads.backedUpInDb)],
     [Globe2, 'Website build', sv.websiteBuilt ? 'Served by this app' : 'Not built here', sv.websiteBuilt],
     [Cpu, 'Memory', `${sv.memoryMb} MB app · ${Math.round(sv.systemMemory.freeMb / 1024 * 10) / 10} GB free`, true],
     [Clock, 'Uptime', `${uptime(sv.uptimeSec)} · Node ${sv.node}`, true],
