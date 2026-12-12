@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Home } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -7,36 +8,43 @@ import { img } from '../../lib/api.js';
 import { breadcrumbLd } from '../../lib/schema.js';
 
 /**
- * Site logo. Size, "name next to logo" and name size are set in Admin › Settings › General › Brand.
- * `place`: header | footer | admin (admin/login screens use a fixed size).
+ * Site logo with the company name. Sizes and "name next to logo" are set in Admin › Settings › General.
+ * `place`: header | footer | admin (sidebar, login and loading screens use a fixed, compact size).
  */
 export function Logo({ light = false, className = '', place = 'header' }) {
   const { settings } = useSite();
   const g = settings.general || {};
   const src = light ? g.logoDark || g.logo : g.logo;
   const clamp = (v, d, min, max) => Math.min(max, Math.max(min, Number(v) || d));
-  const h = place === 'footer' ? clamp(g.logoHeightFooter, 60, 24, 140) : place === 'admin' ? 40 : clamp(g.logoHeight, 52, 24, 120);
-  const hm = place === 'header' ? clamp(g.logoHeightMobile, 42, 20, 90) : h;
-  const textPx = place === 'admin' ? 20 : clamp(g.logoTextSize, 24, 14, 48);
-  const name = g.logoText || g.shortName;
+  const admin = place === 'admin';
+  const h = place === 'footer' ? clamp(g.logoHeightFooter, 60, 24, 140) : admin ? 40 : clamp(g.logoHeight, 60, 24, 120);
+  const hm = place === 'header' ? clamp(g.logoHeightMobile, 46, 20, 90) : h;
+  const textPx = admin ? 15 : clamp(g.logoTextSize, 22, 14, 48);
+  const name = g.logoText || g.shortName || g.siteName;
   const showName = !src || g.showNameWithLogo !== false;
-  const style = { '--logo-h': `${h}px`, '--logo-hm': `${hm}px` };
+  // A wide logo image usually already contains the name, so on phones the text is hidden for it.
+  const [wide, setWide] = useState(false);
+  const style = { '--logo-h': `${h}px`, '--logo-hm': `${hm}px`, '--logo-fs': `${textPx}px` };
   return (
-    <span className={`flex items-center gap-3 ${className}`} style={style}>
+    <span className={`group/logo flex items-center ${admin ? 'gap-2.5' : 'gap-3'} ${className}`} style={style}>
       {src ? (
-        <img src={img(src)} alt={showName ? '' : g.siteName} className="logo-img w-auto max-w-[190px] object-contain sm:max-w-[260px]" />
+        <img src={img(src)} alt={showName ? '' : g.siteName} onLoad={(e) => setWide(e.currentTarget.naturalWidth / (e.currentTarget.naturalHeight || 1) > 1.8)} className={`logo-img w-auto object-contain transition-transform duration-500 group-hover/logo:scale-[1.03] ${admin ? 'max-w-[120px]' : 'max-w-[190px] sm:max-w-[280px]'}`} />
       ) : (
-        <span className="logo-img relative grid aspect-square place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-primary to-secondary shadow-lg shadow-primary/30">
+        <span className="logo-img relative grid aspect-square shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-primary to-secondary shadow-lg shadow-primary/30">
           <svg viewBox="0 0 64 64" className="h-[72%] w-[72%]">
             <path d="M32 10l17 6.5v12.5c0 11.5-7.4 19.8-17 23-9.6-3.2-17-11.5-17-23V16.5z" fill="none" stroke="var(--c-accent)" strokeWidth="4.5" strokeLinejoin="round" />
             <path d="M24.5 32l5.5 5.5 10.5-11.5" fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </span>
       )}
-      {showName && (
-        <span className={`leading-none ${src && place === 'header' ? 'hidden sm:block' : ''}`}>
-          <span className={`block font-heading font-extrabold tracking-tight ${light ? 'text-white' : 'text-secondary'}`} style={{ fontSize: textPx }}>{name}</span>
-          {g.logoSubText && <span className={`mt-1 block font-semibold uppercase tracking-[0.25em] ${light ? 'text-white/70' : 'text-primary'}`} style={{ fontSize: Math.max(9, Math.round(textPx * 0.42)) }}>{g.logoSubText}</span>}
+      {showName && name && (
+        <span className={`min-w-0 ${admin ? 'leading-tight' : 'leading-none'} ${src && wide && place === 'header' ? 'hidden sm:block' : ''}`}>
+          <span className={`block font-heading font-extrabold tracking-tight ${admin ? '' : 'logo-name whitespace-nowrap'} ${light ? 'text-white' : 'text-secondary'}`} style={admin ? { fontSize: textPx } : undefined}>{name}</span>
+          {g.logoSubText && (
+            <span className={`${admin ? '' : 'logo-sub'} mt-1 flex items-center gap-2 font-semibold uppercase tracking-[0.28em] ${light ? 'text-white/70' : 'text-primary'}`} style={admin ? { fontSize: Math.round(textPx * 0.62) } : undefined}>
+              <span className="h-px w-4 bg-accent" aria-hidden="true" />{g.logoSubText}
+            </span>
+          )}
         </span>
       )}
     </span>

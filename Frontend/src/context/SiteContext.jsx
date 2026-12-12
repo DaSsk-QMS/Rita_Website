@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { getPublic } from '../lib/api.js';
+import { getPublic, img } from '../lib/api.js';
 import { offlineBootstrap } from '../lib/offline.js';
 
 const SiteContext = createContext(null);
@@ -68,6 +68,15 @@ export function SiteProvider({ children }) {
   useEffect(() => { load(); }, [load]);
   useEffect(() => { applyTheme(state.settings.theme); }, [state.settings.theme]);
   useEffect(() => { injectAnalytics(state.settings.seo?.googleAnalyticsId); }, [state.settings.seo?.googleAnalyticsId]);
+  // Browser tab icon (website and admin): uploaded favicon, else the logo, else the built-in icon.
+  const iconSrc = state.settings.general?.favicon || state.settings.general?.logo;
+  useEffect(() => {
+    if (!iconSrc) return;
+    const href = img(iconSrc);
+    let links = [...document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]')];
+    if (!links.length) { const l = document.createElement('link'); l.rel = 'icon'; document.head.appendChild(l); links = [l]; }
+    links.forEach((l) => { l.href = href; l.removeAttribute('type'); });
+  }, [iconSrc]);
 
   const value = useMemo(() => ({ ...state, reload: load }), [state, load]);
   return <SiteContext.Provider value={value}>{children}</SiteContext.Provider>;

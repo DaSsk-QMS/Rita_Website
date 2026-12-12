@@ -251,6 +251,8 @@ export function spaWithSeo(distDir) {
     const lat = seo.latitude;
     const lon = seo.longitude;
     const ssr = ' data-ssr="1"';
+    // Browser tab icon: the uploaded favicon, or the logo when no favicon has been uploaded.
+    const icon = settings.general.favicon || settings.general.logo || '';
     const meta = [
       `<title${ssr}>${esc(title)}</title>`,
       `<meta${ssr} name="description" content="${esc(description)}">`,
@@ -276,13 +278,14 @@ export function spaWithSeo(distDir) {
       seo.googleSiteVerification ? `<meta name="google-site-verification" content="${esc(seo.googleSiteVerification)}">` : '',
       seo.bingSiteVerification ? `<meta name="msvalidate.01" content="${esc(seo.bingSiteVerification)}">` : '',
       !seo.allowIndexing || isAdmin ? '<meta name="robots" content="noindex,nofollow">' : '<meta name="robots" content="index,follow,max-image-preview:large">',
-      settings.general.favicon ? `<link rel="icon" href="${esc(settings.general.favicon)}">` : '',
+      icon ? `<link rel="icon" href="${esc(icon)}">\n    <link rel="apple-touch-icon" href="${esc(icon)}">` : '',
       isAdmin ? '' : ldTag(siteGraph(settings, base, { services, locations }), ' id="ld-site"'),
       ...ld.map((o) => ldTag(o, ssr)),
     ].filter(Boolean).join('\n    ');
 
     html = html
       .replace('<html lang="en">', '<html lang="en-IN">')
+      .replace(icon ? /<link rel="icon"[^>]*>/ : /$^/, '')
       .replace(/<title>.*?<\/title>/s, '')
       .replace(/<meta name="description"[^>]*>/, '')
       .replace('</head>', `    ${meta}\n  </head>`);

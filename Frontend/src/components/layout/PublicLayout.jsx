@@ -10,6 +10,7 @@ import { trackPageView } from '../../lib/analytics.js';
 import { PageLoader } from '../ui/Loaders.jsx';
 import { Logo } from '../ui/Common.jsx';
 import { SiteSchema } from '../ui/Seo.jsx';
+import { img } from '../../lib/api.js';
 
 /** Soft light that follows the mouse (Admin › Theme › Motion). Desktop pointers only. */
 function CursorGlow() {
@@ -89,25 +90,114 @@ function FloatingButtons() {
   );
 }
 
+/** Brand mark for the loading screen: uploaded logo (dark-background version first), else the built-in shield. */
+function LoaderMark({ g, size }) {
+  const src = g.logoDark || g.logo;
+  if (src) return <img src={img(src)} alt="" className="max-h-full max-w-full object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.35)]" style={{ maxHeight: size }} />;
+  return (
+    <svg viewBox="0 0 64 64" style={{ width: size * 0.8, height: size * 0.8 }}>
+      <motion.path d="M32 10l17 6.5v12.5c0 11.5-7.4 19.8-17 23-9.6-3.2-17-11.5-17-23V16.5z" fill="none" stroke="var(--c-accent)" strokeWidth="4" strokeLinejoin="round"
+        initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1, ease: 'easeInOut' }} />
+      <motion.path d="M24.5 32l5.5 5.5 10.5-11.5" fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round"
+        initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5, delay: 0.8 }} />
+    </svg>
+  );
+}
+
+const BRAND_KEY = 'rita_brand';
+const BRAND_FIELDS = ['logo', 'logoDark', 'logoText', 'logoSubText', 'siteName', 'showNameWithLogo', 'showPreloader', 'preloaderStyle'];
+const readBrand = () => { try { return JSON.parse(localStorage.getItem(BRAND_KEY)) || null; } catch { return null; } };
+
 function Preloader() {
   const { settings, loaded } = useSite();
-  const [done, setDone] = useState(false);
+  // Until the live settings arrive, use the brand saved on the last visit, so the right logo shows at once.
+  const [cached] = useState(readBrand);
   useEffect(() => {
-    const t = setTimeout(() => setDone(true), 1800);
-    if (loaded) { const t2 = setTimeout(() => setDone(true), 350); return () => { clearTimeout(t); clearTimeout(t2); }; }
-    return () => clearTimeout(t);
-  }, [loaded]);
-  if (!settings.general?.showPreloader) return null;
+    if (!loaded) return;
+    const gl = settings.general || {};
+    try { localStorage.setItem(BRAND_KEY, JSON.stringify(Object.fromEntries(BRAND_FIELDS.map((k) => [k, gl[k]])))); } catch { /* private mode */ }
+  }, [loaded, settings.general]);
+  const g = loaded || !cached ? settings.general || {} : { ...settings.general, ...cached };
+  const [done, setDone] = useState(false);
+  const [minTime, setMinTime] = useState(false);
+  useEffect(() => {
+    const a = setTimeout(() => setMinTime(true), 1300); // long enough to see the animation
+    const b = setTimeout(() => setDone(true), 3500); // never block the page for long
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, []);
+  useEffect(() => { if (loaded && minTime) { const t = setTimeout(() => setDone(true), 150); return () => clearTimeout(t); } }, [loaded, minTime]);
+  useEffect(() => { document.documentElement.style.overflow = done ? '' : 'hidden'; return () => { document.documentElement.style.overflow = ''; }; }, [done]);
+  if (!g.showPreloader) return null;
+  const style = g.preloaderStyle || 'orbit';
+  const name = g.siteName || g.logoText;
+  const letters = (g.logoText || name || '').split('');
+
   return (
     <AnimatePresence>
       {!done && (
-        <motion.div className="fixed inset-0 z-[100] grid place-items-center bg-secondary" exit={{ opacity: 0, transition: { duration: 0.5 } }}>
-          <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="flex flex-col items-center gap-6">
-            <Logo light place="admin" />
-            <div className="h-1 w-40 overflow-hidden rounded bg-white/10">
-              <motion.div className="h-full w-1/2 bg-accent" animate={{ x: ['-100%', '200%'] }} transition={{ repeat: Infinity, duration: 1.1, ease: 'easeInOut' }} />
-            </div>
-          </motion.div>
+        <motion.div
+          className="fixed inset-0 z-[100] grid place-items-center overflow-hidden bg-secondary"
+          exit={{ clipPath: 'circle(0% at 50% 50%)', transition: { duration: 0.7, ease: [0.7, 0, 0.3, 1] } }}
+          initial={{ clipPath: 'circle(150% at 50% 50%)' }}
+          role="status" aria-label="Loading"
+        >
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(var(--c-accent)_1px,transparent_1px),linear-gradient(90deg,var(--c-accent)_1px,transparent_1px)] [background-size:48px_48px]" />
+          <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/30 blur-[120px]" />
+
+          <div className="relative flex flex-col items-center px-6 text-center">
+            {style === 'orbit' && (
+              <div className="relative grid h-44 w-44 place-items-center">
+                <motion.div className="absolute inset-0 rounded-full [background:conic-gradient(from_0deg,transparent_0deg,var(--c-accent)_90deg,transparent_180deg)] [mask:radial-gradient(farthest-side,transparent_calc(100%-3px),#000_calc(100%-2px))]"
+                  animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.4, ease: 'linear' }} />
+                <motion.div className="absolute inset-3 rounded-full border border-dashed border-white/15" animate={{ rotate: -360 }} transition={{ repeat: Infinity, duration: 8, ease: 'linear' }} />
+                <motion.div className="absolute inset-0" animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 2.2, ease: 'linear' }}>
+                  <span className="absolute left-1/2 top-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent shadow-[0_0_18px_var(--c-accent)]" />
+                </motion.div>
+                <motion.div className="grid h-28 w-28 place-items-center rounded-full bg-white/[0.06] p-4 backdrop-blur" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', damping: 14, stiffness: 160 }}>
+                  <LoaderMark g={g} size={80} />
+                </motion.div>
+              </div>
+            )}
+            {style === 'rail' && (
+              <div className="flex flex-col items-center">
+                <motion.div className="grid h-28 place-items-center" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.6 }}>
+                  <LoaderMark g={g} size={96} />
+                </motion.div>
+                <div className="relative mt-6 h-5 w-64">
+                  <span className="absolute inset-x-0 top-1 h-0.5 rounded bg-white/25" />
+                  <span className="absolute inset-x-0 bottom-1 h-0.5 rounded bg-white/25" />
+                  <span className="absolute inset-0 [background:repeating-linear-gradient(90deg,rgba(255,255,255,0.18)_0_3px,transparent_3px_14px)]" />
+                  <motion.span className="absolute top-1/2 h-3 w-12 -translate-y-1/2 rounded-full bg-accent shadow-[0_0_20px_var(--c-accent)]"
+                    animate={{ left: ['-20%', '100%'] }} transition={{ repeat: Infinity, duration: 1.3, ease: 'easeInOut' }} />
+                </div>
+              </div>
+            )}
+            {style === 'minimal' && (
+              <motion.div className="grid h-28 place-items-center" animate={{ scale: [1, 1.06, 1] }} transition={{ repeat: Infinity, duration: 1.4, ease: 'easeInOut' }}>
+                <LoaderMark g={g} size={96} />
+              </motion.div>
+            )}
+
+            {g.showNameWithLogo !== false || !(g.logo || g.logoDark) ? (
+              <div className="mt-8">
+                <p className="font-heading text-2xl font-extrabold tracking-tight text-white sm:text-3xl" aria-label={g.logoText || name}>
+                  {letters.map((ch, i) => (
+                    <motion.span key={i} className="inline-block whitespace-pre" initial={{ y: 18, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.25 + i * 0.03, duration: 0.4 }}>{ch}</motion.span>
+                  ))}
+                </p>
+                {g.logoSubText && (
+                  <motion.p className="mt-2 flex items-center justify-center gap-3 text-xs font-semibold uppercase tracking-[0.35em] text-accent" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 + letters.length * 0.03 }}>
+                    <span className="h-px w-8 bg-accent/60" />{g.logoSubText}<span className="h-px w-8 bg-accent/60" />
+                  </motion.p>
+                )}
+              </div>
+            ) : null}
+            {style !== 'rail' && (
+              <div className="mt-8 h-[3px] w-48 overflow-hidden rounded-full bg-white/10">
+                <motion.div className="h-full rounded-full bg-gradient-to-r from-accent to-white" initial={{ width: '8%' }} animate={{ width: loaded ? '100%' : '70%' }} transition={{ duration: loaded ? 0.4 : 1.6, ease: 'easeOut' }} />
+              </div>
+            )}
+          </div>
         </motion.div>
       )}
     </AnimatePresence>

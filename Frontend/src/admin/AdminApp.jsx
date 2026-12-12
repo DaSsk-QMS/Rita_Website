@@ -1,3 +1,4 @@
+import { useSite } from '../context/SiteContext.jsx';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -36,9 +37,10 @@ function Guard({ children, role }) {
 const R = (key) => <ResourceManager key={key} config={resources[key]} />;
 
 export default function AdminApp() {
+  const site = useSite();
   return (
     <>
-      <title>Admin Panel</title>
+      <title>{`Admin Panel${site.settings.seo?.titleSuffix || ''}`}</title>
       <meta name="robots" content="noindex,nofollow" />
       <div className="admin-root contents">
       <Routes>

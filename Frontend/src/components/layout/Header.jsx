@@ -66,7 +66,6 @@ export default function Header() {
   const { user } = useAuth() || {};
   const showLogin = g.showAdminLink !== false;
   const loginTo = user ? '/admin' : '/admin/login';
-  const loginLabel = user ? 'Dashboard' : 'Login';
   const LoginIcon = user ? LayoutDashboard : LogIn;
   const visits = useVisitCount();
   const { pathname } = useLocation();
@@ -104,19 +103,19 @@ export default function Header() {
         )}
 
         {g.showTopbar && (
-          <div className={`hidden overflow-hidden border-b border-white/10 bg-secondary text-white/80 transition-all duration-500 lg:block ${scrolled ? 'max-h-0 border-0' : 'max-h-12'}`}>
-            <div className="container-x flex h-10 items-center justify-between text-xs">
-              <div className="flex items-center gap-6">
-                {c.phone && <a href={`tel:${c.phone.replace(/\s/g, '')}`} className="flex items-center gap-1.5 hover:text-accent"><Phone size={13} /> {c.phone}</a>}
-                {c.email && <a href={`mailto:${c.email}`} className="flex items-center gap-1.5 hover:text-accent"><Mail size={13} /> {c.email}</a>}
-                {c.workingHours && <span className="flex items-center gap-1.5"><Clock size={13} /> {c.workingHours}</span>}
+          <div className={`hidden overflow-hidden border-b border-white/10 bg-secondary text-white/80 transition-all duration-500 md:block ${scrolled ? 'max-h-0 border-0' : 'max-h-12'}`}>
+            <div className="container-x flex h-10 items-center justify-between gap-4 text-xs">
+              <div className="flex min-w-0 items-center gap-5">
+                {c.phone && <a href={`tel:${c.phone.replace(/\s/g, '')}`} className="flex items-center gap-1.5 whitespace-nowrap hover:text-accent"><Phone size={13} /> {c.phone}</a>}
+                {c.email && <a href={`mailto:${c.email}`} className="flex items-center gap-1.5 whitespace-nowrap hover:text-accent"><Mail size={13} /> {c.email}</a>}
+                {c.workingHours && <span className="hidden items-center gap-1.5 whitespace-nowrap xl:flex"><Clock size={13} /> {c.workingHours}</span>}
               </div>
-              <div className="flex items-center gap-4">
-                <span className="text-white/60">{g.tagline}</span>
-                <SocialLinks size={13} itemClass="grid h-6 w-6 place-items-center rounded-full transition hover:bg-accent hover:text-secondary" />
+              <div className="flex shrink-0 items-center gap-3">
+                <SocialLinks size={13} className="hidden lg:flex" itemClass="grid h-6 w-6 place-items-center rounded-full transition hover:bg-accent hover:text-secondary" />
+                {g.showVisitorCounter !== false && <VisitBadge count={visits} className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-white" />}
                 {showLogin && (
-                  <Link to={loginTo} className="ml-1 flex items-center gap-1.5 border-l border-white/15 pl-4 font-semibold text-white hover:text-accent">
-                    <LoginIcon size={13} /> {user ? 'Admin Dashboard' : 'Admin Login'}
+                  <Link to={loginTo} className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-accent/90 px-3 py-1 font-semibold text-secondary transition hover:bg-accent">
+                    <LoginIcon size={13} /> {user ? 'Dashboard' : 'Login'}
                   </Link>
                 )}
               </div>
@@ -125,16 +124,16 @@ export default function Header() {
         )}
 
         <div className={`transition-all duration-500 ${transparent ? 'bg-transparent' : 'bg-white/90 shadow-[0_10px_40px_-15px_rgba(10,26,51,0.25)] backdrop-blur-xl'}`}>
-          <div className={`container-x flex items-center justify-between gap-6 transition-all duration-500 ${scrolled ? 'min-h-[70px] py-2' : 'min-h-[84px] py-3'}`}>
-            <Link to="/" aria-label="Home"><Logo light={transparent} /></Link>
+          <div className={`container-x flex items-center justify-between gap-4 transition-all duration-500 ${scrolled ? 'min-h-[72px] py-2' : 'min-h-[88px] py-3'}`}>
+            <Link to="/" aria-label={`${g.siteName || 'Home'} – home`} className="min-w-0"><Logo light={transparent} /></Link>
 
-            <nav className="hidden items-center gap-1 xl:flex" aria-label="Main">
+            <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Main">
               {menu.map((item) => (
                 <div key={item.label} className="group relative">
                   <NavLink
                     to={item.path}
                     end={item.path === '/'}
-                    className={({ isActive }) => `relative flex items-center gap-1 nav-link px-3 py-2 font-semibold whitespace-nowrap transition ${linkBase} ${isActive ? (transparent ? '!text-accent' : '!text-primary') : ''}`}
+                    className={({ isActive }) => `relative flex items-center gap-1 nav-link px-2.5 py-2 font-semibold 2xl:px-3.5 whitespace-nowrap transition ${linkBase} ${isActive ? (transparent ? '!text-accent' : '!text-primary') : ''}`}
                   >
                     {item.label}
                     {item.children?.length > 0 && <ChevronDown size={15} className="transition group-hover:rotate-180" />}
@@ -163,23 +162,16 @@ export default function Header() {
               ))}
             </nav>
 
-            <div className="flex items-center gap-2">
-              {g.showVisitorCounter !== false && <span className="hidden min-[1380px]:inline-flex"><VisitBadge count={visits} className={`rounded-full px-3 py-2 text-xs ${transparent ? 'bg-white/10 text-white backdrop-blur' : 'bg-primary/5 text-primary'}`} /></span>}
-              <button onClick={() => setSearch(true)} aria-label="Search" className={`grid h-11 w-11 place-items-center rounded-full transition ${transparent ? 'text-white hover:bg-white/10' : 'text-secondary hover:bg-surface'}`}>
+            <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
+              <button onClick={() => setSearch(true)} aria-label="Search" className={`grid h-10 w-10 place-items-center sm:h-11 sm:w-11 rounded-full transition ${transparent ? 'text-white hover:bg-white/10' : 'text-secondary hover:bg-surface'}`}>
                 <Search size={20} />
               </button>
-              {showLogin && (
-                <Link to={loginTo} title={user ? 'Go to admin dashboard' : 'Admin login'}
-                  className={`hidden items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2.5 text-sm font-semibold transition md:inline-flex xl:hidden 2xl:inline-flex ${transparent ? 'border-white/30 text-white hover:bg-white hover:text-secondary' : 'border-primary/20 text-primary hover:bg-primary hover:text-white'}`}>
-                  <LoginIcon size={16} /> {loginLabel}
-                </Link>
-              )}
               {g.headerCtaText !== '' && (
                 <Link to={g.headerCtaLink || '/contact'} className="btn-accent hidden whitespace-nowrap !py-2.5 sm:inline-flex">
                   {g.headerCtaText || 'Get a Quote'} <ArrowRight size={16} />
                 </Link>
               )}
-              <button onClick={() => setMobile(true)} aria-label="Open menu" className={`grid h-11 w-11 place-items-center rounded-full xl:hidden ${transparent ? 'text-white' : 'text-secondary'}`}>
+              <button onClick={() => setMobile(true)} aria-label="Open menu" className={`grid h-10 w-10 place-items-center sm:h-11 sm:w-11 rounded-full xl:hidden ${transparent ? 'text-white' : 'text-secondary'}`}>
                 <Menu size={24} />
               </button>
             </div>
@@ -229,6 +221,7 @@ export default function Header() {
                 <SocialLinks itemClass="grid h-9 w-9 place-items-center rounded-full bg-surface text-secondary hover:bg-primary hover:text-white" />
                 <Link to={g.headerCtaLink || '/contact'} className="btn-primary w-full">{g.headerCtaText || 'Get a Quote'}</Link>
                 {showLogin && <Link to={loginTo} className="btn-ghost w-full"><LoginIcon size={16} /> {user ? 'Admin Dashboard' : 'Admin Login'}</Link>}
+                {g.showVisitorCounter !== false && <div className="flex justify-center"><VisitBadge count={visits} className="rounded-full bg-primary/5 px-3 py-1.5 text-xs text-primary" /></div>}
               </div>
             </motion.aside>
           </>

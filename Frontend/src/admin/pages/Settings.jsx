@@ -52,6 +52,7 @@ const F = {
     { name: 'values', label: 'Values', type: 'textarea', rows: 2 },
     { section: 'Website features' },
     { name: 'showPreloader', label: 'Animated preloader', type: 'switch', half: true },
+    { name: 'preloaderStyle', label: 'Loading animation style', type: 'select', options: [{ value: 'orbit', label: 'Logo with spinning ring' }, { value: 'rail', label: 'Logo with moving train on rails' }, { value: 'minimal', label: 'Simple logo pulse' }], half: true, help: 'Shown for a moment while the website opens. Uses your uploaded logo.' },
     { name: 'showBackToTop', label: 'Back-to-top button', type: 'switch', half: true },
     { name: 'showWhatsappButton', label: 'Floating WhatsApp button', type: 'switch', half: true },
     { name: 'showFloatingSocial', label: 'Floating social bar (desktop)', type: 'switch', half: true },
@@ -269,7 +270,7 @@ const RECOMMENDED_MENU = [
 function LogoPreview({ general: g }) {
   const [dims, setDims] = useState({});
   const read = (key) => (e) => { const { naturalWidth: w, naturalHeight: h } = e.currentTarget; setDims((d) => ({ ...d, [key]: { w, h } })); };
-  const H = Number(g.logoHeight) || 52; const F = Number(g.logoHeightFooter) || 60; const T = Number(g.logoTextSize) || 24;
+  const H = Number(g.logoHeight) || 60; const F = Number(g.logoHeightFooter) || 60; const T = Number(g.logoTextSize) || 22;
   const showName = !(g.logo || g.logoDark) || g.showNameWithLogo !== false;
   const nameBlock = (light) => showName && (
     <span className="leading-none">

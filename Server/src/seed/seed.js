@@ -51,6 +51,24 @@ export async function ensureSeed({ reset = false } = {}) {
     console.log('⚙️  Default settings created');
   }
 
+  // Existing installs: move brand texts that were never edited from the old defaults to the new ones
+  {
+    const doc = await Settings.findOne({ key: 'site' }).lean();
+    const set = {};
+    if (doc?.general?.logoText === 'RITA' && doc.general.logoSubText === 'System Assurance') {
+      set.general = { ...doc.general, logoText: defaultSettings.general.logoText, logoSubText: defaultSettings.general.logoSubText };
+    }
+    if (doc?.general && Number(doc.general.logoHeight) === 52 && Number(doc.general.logoHeightMobile) === 42) {
+      set.general = { ...(set.general || doc.general), logoHeight: defaultSettings.general.logoHeight, logoHeightMobile: defaultSettings.general.logoHeightMobile };
+    }
+    if (doc?.seo && (doc.seo.titleSuffix === ' | RITA System Assurance' || doc.seo.metaTitle === 'Railway ISA & RAMS Consultants in Hyderabad, Telangana | RITA')) {
+      set.seo = { ...doc.seo };
+      if (doc.seo.titleSuffix === ' | RITA System Assurance') set.seo.titleSuffix = defaultSettings.seo.titleSuffix;
+      if (doc.seo.metaTitle === 'Railway ISA & RAMS Consultants in Hyderabad, Telangana | RITA') set.seo.metaTitle = defaultSettings.seo.metaTitle;
+    }
+    if (Object.keys(set).length) { await Settings.updateOne({ key: 'site' }, { $set: set }); console.log('⚙️  Brand name updated to the full company name'); }
+  }
+
   // Existing installs: add page-SEO entries for newly introduced pages without touching edited ones
   for (const ps of defaultPageSeo) {
     if (!(await PageSeo.exists({ path: ps.path }))) await PageSeo.create(ps);

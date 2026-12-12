@@ -43,16 +43,17 @@ export const defaultSettings = {
   general: {
     siteName: 'RITA System Assurance Private Limited',
     shortName: 'RITA',
-    logoText: 'RITA',
-    logoSubText: 'System Assurance',
+    logoText: 'RITA System Assurance',
+    logoSubText: 'Pvt Ltd',
     tagline: 'Independent Assurance. Engineering Confidence.',
     logo: '',
     logoDark: '',
-    logoHeight: 52, // px, header on desktop
-    logoHeightMobile: 42, // px, header on phones
+    logoHeight: 60, // px, header on desktop
+    logoHeightMobile: 46, // px, header on phones
     logoHeightFooter: 60, // px
     showNameWithLogo: true, // show the company name text next to an uploaded logo image
-    logoTextSize: 24, // px, size of the name text
+    logoTextSize: 22, // px, size of the name text
+    preloaderStyle: 'orbit', // orbit | rail | minimal
     favicon: '',
     aboutTitle: 'Independent safety assurance for railways that people trust',
     aboutShort:
@@ -135,8 +136,8 @@ export const defaultSettings = {
   },
   seo: {
     siteUrl: 'http://localhost:5173',
-    metaTitle: 'Railway ISA & RAMS Consultants in Hyderabad, Telangana | RITA',
-    titleSuffix: ' | RITA System Assurance',
+    metaTitle: 'Railway ISA & RAMS Consultants in Hyderabad | RITA System Assurance Pvt Ltd',
+    titleSuffix: ' | RITA System Assurance Pvt Ltd',
     metaDescription:
       'Hyderabad-based Independent Safety Assessor (ISA) for railways. RAMS engineering, EN 50126/50128/50129 compliance, signalling & rolling stock assurance, V&V and ISO 22163 across Telangana and India.',
     keywords:

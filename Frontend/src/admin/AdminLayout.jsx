@@ -75,8 +75,8 @@ export default function AdminLayout() {
 
   const sidebar = (
     <div className="flex h-full flex-col bg-[#0b1324] text-slate-300">
-      <div className="flex h-16 items-center justify-between border-b border-white/5 px-5">
-        <Link to="/admin"><Logo light place="admin" /></Link>
+      <div className="flex min-h-[76px] items-center justify-between gap-2 border-b border-white/5 px-4 py-3">
+        <Link to="/admin" className="min-w-0"><Logo light place="admin" /></Link>
         <button className="lg:hidden" onClick={() => setOpen(false)} aria-label="Close menu"><X size={20} /></button>
       </div>
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5 [scrollbar-width:thin]">

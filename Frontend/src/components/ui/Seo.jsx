@@ -23,6 +23,7 @@ export default function Seo({ title, description, image, type = 'website', keywo
     document.querySelectorAll('[data-ssr]').forEach((el) => el.remove());
   }, [pathname]);
 
+
   const baseTitle = override.title || title;
   const fullTitle = isHome ? seo.metaTitle : baseTitle ? `${baseTitle}${seo.titleSuffix || ''}` : seo.metaTitle;
   const desc = override.description || description || seo.metaDescription;
@@ -47,7 +48,6 @@ export default function Seo({ title, description, image, type = 'website', keywo
       <meta name="twitter:description" content={desc} />
       {abs && <meta name="twitter:image" content={abs} />}
       {(seo.allowIndexing === false || noindex) && <meta name="robots" content="noindex,follow" />}
-      {settings.general?.favicon && <link rel="icon" href={img(settings.general.favicon)} />}
       {ld.map((o, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: json(o) }} />)}
     </>
   );
