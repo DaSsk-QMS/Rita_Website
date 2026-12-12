@@ -93,7 +93,15 @@ function FloatingButtons() {
 /** Brand mark for the loading screen: uploaded logo (dark-background version first), else the built-in shield. */
 function LoaderMark({ g, size }) {
   const src = g.logoDark || g.logo;
-  if (src) return <img src={img(src)} alt="" className="max-h-full max-w-full object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.35)]" style={{ maxHeight: size }} />;
+  if (src && g.logoCard !== 'never' && (!g.logoDark || g.logoDark === g.logo || g.logoCard === 'always')) {
+    // Normal logo on the dark loading screen: show it on a white card so its colours stay clear.
+    return (
+      <span className="grid place-items-center rounded-2xl bg-white p-3 shadow-2xl shadow-black/40">
+        <img src={img(src)} alt="" className="object-contain" style={{ maxHeight: size, maxWidth: size * 2 }} />
+      </span>
+    );
+  }
+  if (src) return <img src={img(src)} alt="" className="max-h-full max-w-full object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.35)]" style={{ maxHeight: size, maxWidth: size * 2 }} />;
   return (
     <svg viewBox="0 0 64 64" style={{ width: size * 0.8, height: size * 0.8 }}>
       <motion.path d="M32 10l17 6.5v12.5c0 11.5-7.4 19.8-17 23-9.6-3.2-17-11.5-17-23V16.5z" fill="none" stroke="var(--c-accent)" strokeWidth="4" strokeLinejoin="round"
@@ -153,8 +161,8 @@ function Preloader() {
                 <motion.div className="absolute inset-0" animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 2.2, ease: 'linear' }}>
                   <span className="absolute left-1/2 top-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent shadow-[0_0_18px_var(--c-accent)]" />
                 </motion.div>
-                <motion.div className="grid h-28 w-28 place-items-center rounded-full bg-white/[0.06] p-4 backdrop-blur" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', damping: 14, stiffness: 160 }}>
-                  <LoaderMark g={g} size={80} />
+                <motion.div className="grid h-32 w-32 place-items-center rounded-full bg-white/[0.06] p-2 backdrop-blur" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', damping: 14, stiffness: 160 }}>
+                  <LoaderMark g={g} size={64} />
                 </motion.div>
               </div>
             )}

@@ -29,6 +29,7 @@ const F = {
     { name: 'logoDark', label: 'Logo for dark backgrounds (header over hero, footer)', type: 'image', contain: true, dark: true, help: 'Same size as above, in white/light colours. If empty, the normal logo is used.' },
     { section: 'Logo size & name' },
     { name: 'showNameWithLogo', label: 'Show the name text next to the logo image', type: 'switch', help: 'Turn off if your logo image already contains the company name.' },
+    { name: 'logoCard', label: 'White card behind the logo', type: 'select', options: [{ value: 'auto', label: 'Automatic – on dark backgrounds when no separate light logo is uploaded' }, { value: 'always', label: 'Always' }, { value: 'never', label: 'Never' }], help: 'Keeps a coloured logo clear on the dark slideshow, footer and loading screen.' },
     { name: 'logoHeight', label: 'Logo height – header, computer (px)', type: 'number', min: 24, max: 120, half: true, help: 'Recommended 44–72' },
     { name: 'logoHeightMobile', label: 'Logo height – header, phone (px)', type: 'number', min: 20, max: 90, half: true, help: 'Recommended 36–52' },
     { name: 'logoHeightFooter', label: 'Logo height – footer (px)', type: 'number', min: 24, max: 140, half: true, help: 'Recommended 50–80' },
@@ -272,6 +273,7 @@ function LogoPreview({ general: g }) {
   const read = (key) => (e) => { const { naturalWidth: w, naturalHeight: h } = e.currentTarget; setDims((d) => ({ ...d, [key]: { w, h } })); };
   const H = Number(g.logoHeight) || 60; const F = Number(g.logoHeightFooter) || 60; const T = Number(g.logoTextSize) || 22;
   const showName = !(g.logo || g.logoDark) || g.showNameWithLogo !== false;
+  const card = (light) => (g.logoCard || 'auto') !== 'never' && (g.logoCard === 'always' || (light && (!g.logoDark || g.logoDark === g.logo)));
   const nameBlock = (light) => showName && (
     <span className="leading-none">
       <span className={`block font-heading font-extrabold ${light ? 'text-white' : 'text-slate-900'}`} style={{ fontSize: T }}>{g.logoText || g.shortName}</span>
@@ -282,7 +284,11 @@ function LogoPreview({ general: g }) {
     <div className={`rounded-xl p-4 ${light ? 'bg-secondary' : 'border bg-white'}`}>
       <p className={`mb-3 text-xs font-semibold ${light ? 'text-white/60' : 'text-slate-500'}`}>{label}</p>
       <div className="flex items-center gap-3">
-        {src ? <img src={img(src)} alt="" onLoad={read(key)} style={{ height }} className="w-auto max-w-[260px] object-contain" /> : <span className="grid aspect-square place-items-center rounded-xl bg-gradient-to-br from-primary to-secondary text-xs font-bold text-white" style={{ height }}>LOGO</span>}
+        {src ? (
+          <span className={card(light) ? 'rounded-xl bg-white px-2 py-1 shadow-lg' : ''}>
+            <img src={img(src)} alt="" onLoad={read(key)} style={{ height }} className="w-auto max-w-[280px] object-contain" />
+          </span>
+        ) : <span className="grid aspect-square place-items-center rounded-xl bg-gradient-to-br from-primary to-secondary text-xs font-bold text-white" style={{ height }}>LOGO</span>}
         {nameBlock(light)}
       </div>
       {src && dims[key] && (

@@ -54,6 +54,7 @@ export const defaultSettings = {
     showNameWithLogo: true, // show the company name text next to an uploaded logo image
     logoTextSize: 22, // px, size of the name text
     preloaderStyle: 'orbit', // orbit | rail | minimal
+    logoCard: 'auto', // auto | always | never: white card behind the logo on dark backgrounds
     favicon: '',
     aboutTitle: 'Independent safety assurance for railways that people trust',
     aboutShort:

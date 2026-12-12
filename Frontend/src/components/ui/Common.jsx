@@ -15,6 +15,9 @@ export function Logo({ light = false, className = '', place = 'header' }) {
   const { settings } = useSite();
   const g = settings.general || {};
   const src = light ? g.logoDark || g.logo : g.logo;
+  // A normal (dark-coloured) logo on a dark background sits on a white card so it stays clear.
+  const card = g.logoCard || 'auto';
+  const chip = !!src && card !== 'never' && (card === 'always' || (light && (!g.logoDark || g.logoDark === g.logo)));
   const clamp = (v, d, min, max) => Math.min(max, Math.max(min, Number(v) || d));
   const admin = place === 'admin';
   const h = place === 'footer' ? clamp(g.logoHeightFooter, 60, 24, 140) : admin ? 40 : clamp(g.logoHeight, 60, 24, 120);
@@ -28,7 +31,13 @@ export function Logo({ light = false, className = '', place = 'header' }) {
   return (
     <span className={`group/logo flex items-center ${admin ? 'gap-2.5' : 'gap-3'} ${className}`} style={style}>
       {src ? (
-        <img src={img(src)} alt={showName ? '' : g.siteName} onLoad={(e) => setWide(e.currentTarget.naturalWidth / (e.currentTarget.naturalHeight || 1) > 1.8)} className={`logo-img w-auto object-contain transition-transform duration-500 group-hover/logo:scale-[1.03] ${admin ? 'max-w-[120px]' : 'max-w-[190px] sm:max-w-[280px]'}`} />
+        chip ? (
+          <span className="shrink-0 rounded-xl bg-white px-2 py-1 shadow-lg shadow-black/20 ring-1 ring-white/60">
+          <img src={img(src)} alt={showName ? '' : g.siteName} onLoad={(e) => setWide(e.currentTarget.naturalWidth / (e.currentTarget.naturalHeight || 1) > 1.8)} className={`logo-img w-auto object-contain transition-transform duration-500 group-hover/logo:scale-[1.03] ${admin ? 'max-w-[120px]' : 'max-w-[190px] sm:max-w-[280px]'}`} />
+          </span>
+        ) : (
+          <img src={img(src)} alt={showName ? '' : g.siteName} onLoad={(e) => setWide(e.currentTarget.naturalWidth / (e.currentTarget.naturalHeight || 1) > 1.8)} className={`logo-img w-auto object-contain transition-transform duration-500 group-hover/logo:scale-[1.03] ${admin ? 'max-w-[120px]' : 'max-w-[190px] sm:max-w-[280px]'}`} />
+        )
       ) : (
         <span className="logo-img relative grid aspect-square shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-primary to-secondary shadow-lg shadow-primary/30">
           <svg viewBox="0 0 64 64" className="h-[72%] w-[72%]">
@@ -39,7 +48,7 @@ export function Logo({ light = false, className = '', place = 'header' }) {
       )}
       {showName && name && (
         <span className={`min-w-0 ${admin ? 'leading-tight' : 'leading-none'} ${src && wide && place === 'header' ? 'hidden sm:block' : ''}`}>
-          <span className={`block font-heading font-extrabold tracking-tight ${admin ? '' : 'logo-name whitespace-nowrap'} ${light ? 'text-white' : 'text-secondary'}`} style={admin ? { fontSize: textPx } : undefined}>{name}</span>
+          <span className={`block font-heading font-extrabold tracking-tight ${admin ? '' : 'logo-name'} ${light ? 'text-white' : 'text-secondary'}`} style={admin ? { fontSize: textPx } : undefined}>{name}</span>
           {g.logoSubText && (
             <span className={`${admin ? '' : 'logo-sub'} mt-1 flex items-center gap-2 font-semibold uppercase tracking-[0.28em] ${light ? 'text-white/70' : 'text-primary'}`} style={admin ? { fontSize: Math.round(textPx * 0.62) } : undefined}>
               <span className="h-px w-4 bg-accent" aria-hidden="true" />{g.logoSubText}

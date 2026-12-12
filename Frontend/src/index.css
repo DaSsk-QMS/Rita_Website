@@ -187,7 +187,7 @@ html.no-anim *, html.no-anim *::before, html.no-anim *::after { animation: none 
 .logo-img { height: var(--logo-hm, 42px); }
 @media (min-width: 768px) { .logo-img { height: var(--logo-h, 52px); } }
 /* Company name next to the logo: scales down on small phones so the menu button always fits */
-.logo-name { font-size: min(var(--logo-fs, 22px), 4vw); }
+.logo-name { font-size: min(var(--logo-fs, 22px), 4vw); max-width: 11.5em; line-height: 1.1; text-wrap: balance; }
 .logo-sub { font-size: max(9px, calc(min(var(--logo-fs, 22px), 4vw) * 0.45)); }
 @media (min-width: 768px) { .logo-name { font-size: var(--logo-fs, 22px); } .logo-sub { font-size: max(9px, calc(var(--logo-fs, 22px) * 0.45)); } }
 /* Header menu text size from Admin › Theme */
