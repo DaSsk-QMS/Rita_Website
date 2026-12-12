@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Inbox, FileUser, Eye, Users, Newspaper, Mail, Briefcase, Layers, Radio, ArrowRight, Plus, Star, MapPinned, MessageSquareHeart, Images, Building2, Search } from 'lucide-react';
+import { Inbox, FileUser, Eye, Users, Newspaper, Mail, Briefcase, Layers, Radio, ArrowRight, Plus, Star, MapPinned, MessageSquareHeart, Images, Building2, Search, AlarmClock, CalendarClock, HeartPulse, Flame } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { formatDate } from '../../lib/hooks.js';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -12,7 +12,9 @@ export default function Dashboard() {
   const { user } = useAuth();
   const [d, setD] = useState(null);
   const [a, setA] = useState(null);
+  const [h, setH] = useState(null);
   useEffect(() => {
+    if (user?.role === 'admin') api.get('/admin/health').then(({ data }) => setH(data)).catch(() => {});
     api.get('/admin/dashboard').then(({ data }) => setD(data)).catch(() => setD({ counts: {} }));
     api.get('/admin/analytics', { params: { days: 30, tz: Intl.DateTimeFormat().resolvedOptions().timeZone } }).then(({ data }) => setA(data)).catch(() => {});
   }, []);
@@ -33,6 +35,58 @@ export default function Dashboard() {
         <StatCard icon={Inbox} label="Enquiries" value={c.enquiries} sub={`${c.newEnquiries || 0} new`} tone="green" />
         <StatCard icon={FileUser} label="Job applications" value={c.applications} sub={`${c.newApplications || 0} new`} tone="violet" />
         <StatCard icon={Star} label="Client rating" value={c.avgRating ? `${c.avgRating} / 5` : '—'} sub={`${c.feedback || 0} feedback · ${c.newFeedback || 0} new`} tone="cyan" />
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-3">
+        <Panel title="Today's agenda" className="xl:col-span-2" actions={<span className="flex gap-3 text-xs font-semibold"><span className="flex items-center gap-1 text-red-600"><AlarmClock size={13} />{d.pipeline?.overdue || 0} overdue</span><span className="flex items-center gap-1 text-amber-600"><Flame size={13} />{d.pipeline?.urgent || 0} high priority</span><span className="text-slate-500">{d.pipeline?.open || 0} open enquiries</span></span>}>
+          <div className="grid gap-6 md:grid-cols-2">
+            <div>
+              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Enquiry follow-ups</p>
+              <ul className="space-y-2">
+                {(d.followUps || []).map((e) => {
+                  const late = new Date(e.followUpAt) < new Date();
+                  return (
+                    <li key={e._id}><Link to="/admin/enquiries" className="flex items-center gap-3 rounded-xl border p-3 transition hover:border-primary/30 hover:bg-slate-50">
+                      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${late ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-600'}`}><AlarmClock size={16} /></span>
+                      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-slate-800">{e.name}{e.company ? ` · ${e.company}` : ''}</span><span className={`text-xs ${late ? 'font-semibold text-red-600' : 'text-slate-500'}`}>{late ? 'Overdue · ' : ''}{new Date(e.followUpAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}{e.assignedName ? ` · ${e.assignedName}` : ''}</span></span>
+                      <Badge value={e.status} />
+                    </Link></li>
+                  );
+                })}
+                {!d.followUps?.length && <li className="rounded-xl border border-dashed p-4 text-center text-sm text-slate-400">No follow-ups scheduled. Set one on any enquiry.</li>}
+              </ul>
+            </div>
+            <div>
+              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Upcoming interviews</p>
+              <ul className="space-y-2">
+                {(d.upcomingInterviews || []).map((x) => (
+                  <li key={x._id}><Link to="/admin/applications" className="flex items-center gap-3 rounded-xl border p-3 transition hover:border-primary/30 hover:bg-slate-50">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-cyan-50 text-cyan-600"><CalendarClock size={16} /></span>
+                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-slate-800">{x.name}</span><span className="text-xs text-slate-500">{x.jobTitle} · {new Date(x.interviewAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}{x.interviewMode ? ` · ${x.interviewMode}` : ''}</span></span>
+                  </Link></li>
+                ))}
+                {!d.upcomingInterviews?.length && <li className="rounded-xl border border-dashed p-4 text-center text-sm text-slate-400">No interviews scheduled.</li>}
+              </ul>
+            </div>
+          </div>
+        </Panel>
+        {h ? (
+          <Link to="/admin/health" className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md">
+            <div className="flex items-center justify-between"><h3 className="flex items-center gap-2 font-heading font-bold text-slate-800"><HeartPulse size={18} className="text-rose-500" /> Site health</h3><ArrowRight size={16} className="text-slate-300 group-hover:text-primary" /></div>
+            <div className="mt-4 flex items-center gap-5">
+              <div className="relative grid h-24 w-24 place-items-center rounded-full" style={{ background: `conic-gradient(${h.score >= 75 ? '#10b981' : h.score >= 50 ? '#f59e0b' : '#ef4444'} ${h.score * 3.6}deg, #e2e8f0 0)` }}>
+                <span className="grid h-[76px] w-[76px] place-items-center rounded-full bg-white font-heading text-2xl font-extrabold text-slate-900">{h.score}</span>
+              </div>
+              <div className="space-y-1 text-sm">
+                <p className="font-semibold text-slate-800">{h.grade}</p>
+                <p className="text-red-600">{h.counts.critical} critical</p>
+                <p className="text-amber-600">{h.counts.warning} warnings</p>
+                <p className="text-slate-500">{h.counts.info} suggestions</p>
+              </div>
+            </div>
+            {h.issues[0] && <p className="mt-4 rounded-lg bg-slate-50 p-3 text-xs text-slate-600"><b>Top issue:</b> {h.issues[0].title}</p>}
+          </Link>
+        ) : <Panel title="Devices">{a ? <DonutChart data={a.devices} height={260} /> : null}</Panel>}
       </div>
 
       <div className="grid gap-6 xl:grid-cols-3">

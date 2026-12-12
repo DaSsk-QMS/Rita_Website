@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import {
   LayoutDashboard, BarChart3, Inbox, FileUser, Mail, Images, Layers, Newspaper, FolderTree, Briefcase, GalleryHorizontalEnd,
   Building2, MessageSquareQuote, Users, Search, ImageIcon, Settings, Home, Menu as MenuIcon, Palette, Share2, Phone,
-  UserCog, LogOut, ExternalLink, X, ChevronDown, Globe, PanelBottom, AtSign, DatabaseBackup, MessageSquareHeart, MapPinned, ShieldCheck,
+  UserCog, LogOut, ExternalLink, X, ChevronDown, Globe, PanelBottom, AtSign, DatabaseBackup, MessageSquareHeart, MapPinned, ShieldCheck, HeartPulse,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useSite } from '../context/SiteContext.jsx';
@@ -15,6 +15,7 @@ const NAV = [
   { group: 'Overview', items: [
     { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
     { to: '/admin/analytics', label: 'Visitor Analytics', icon: BarChart3 },
+    { to: '/admin/health', label: 'Site Health', icon: HeartPulse, role: 'admin', badge: 'healthIssues' },
   ] },
   { group: 'Leads', items: [
     { to: '/admin/enquiries', label: 'Enquiries', icon: Inbox, badge: 'newEnquiries' },
@@ -66,8 +67,11 @@ export default function AdminLayout() {
 
   useEffect(() => { setOpen(false); setMenu(false); }, [pathname]);
   useEffect(() => {
-    api.get('/admin/dashboard').then(({ data }) => setCounts(data.counts)).catch(() => {});
+    api.get('/admin/dashboard').then(({ data }) => setCounts((c) => ({ ...c, ...data.counts }))).catch(() => {});
   }, [pathname]);
+  useEffect(() => {
+    if (user?.role === 'admin') api.get('/admin/health').then(({ data }) => setCounts((c) => ({ ...c, healthIssues: data.counts.critical }))).catch(() => {});
+  }, [user?.role]);
 
   const sidebar = (
     <div className="flex h-full flex-col bg-[#0b1324] text-slate-300">

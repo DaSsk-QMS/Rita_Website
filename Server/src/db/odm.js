@@ -476,6 +476,9 @@ export async function connect({ memory = false, url, host, port, user, password,
   return state.info;
 }
 
+/** Which database is in use: { type: 'memory' | 'mysql' } (host/name are not exposed). */
+export const dbInfo = () => ({ type: state.info === 'memory' ? 'memory' : state.driver ? 'mysql' : 'none' });
+
 export async function disconnect() {
   if (state.ttlTimer) clearInterval(state.ttlTimer);
   if (state.driver) await state.driver.close();

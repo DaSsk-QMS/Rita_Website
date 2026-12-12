@@ -142,6 +142,13 @@ const F = {
     { name: 'spotlight', label: 'Cursor glow on cards', type: 'switch', half: true },
     { name: 'animationStyle', label: 'Scroll reveal style', type: 'select', required: true, half: true, options: [{ value: 'up', label: 'Fade up' }, { value: 'zoom', label: 'Zoom in' }, { value: 'fade', label: 'Fade' }, { value: 'left', label: 'Slide from left' }, { value: 'blur', label: 'Blur in' }, { value: 'flip', label: '3D flip' }] },
     { name: 'animationSpeed', label: 'Animation speed', type: 'select', required: true, half: true, options: [{ value: 0.6, label: 'Fast' }, { value: 1, label: 'Normal' }, { value: 1.4, label: 'Relaxed' }, { value: 2, label: 'Slow' }] },
+    { name: 'pageTransition', label: 'Page change animation', type: 'select', required: true, half: true, options: [{ value: 'fade', label: 'Fade' }, { value: 'slide', label: 'Slide up' }, { value: 'zoom', label: 'Zoom' }, { value: 'none', label: 'None' }] },
+    { name: 'cursorGlow', label: 'Soft light that follows the mouse', type: 'switch', half: true },
+    { name: 'scrollProgress', label: 'Reading progress bar at the top', type: 'switch', half: true },
+    { name: 'glassCards', label: 'Frosted-glass cards on dark sections', type: 'switch', half: true },
+    { section: 'Home hero (slideshow)' },
+    { name: 'heroPattern', label: 'Animated hero background', type: 'select', required: true, half: true, options: [{ value: 'rails', label: 'Moving rail lines' }, { value: 'grid', label: 'Engineering grid' }, { value: 'dots', label: 'Dots' }, { value: 'none', label: 'None' }] },
+    { name: 'heroAlign', label: 'Hero text position', type: 'select', required: true, half: true, options: [{ value: 'left', label: 'Left' }, { value: 'center', label: 'Centre' }] },
   ],
   footer: [
     { name: 'about', label: 'Footer about text', type: 'textarea', rows: 3 },
@@ -227,6 +234,10 @@ const PRESETS = [
   { name: 'Royal Violet', primary: '#6d28d9', secondary: '#160b2e', accent: '#22d3ee', surface: '#f6f4fd' },
   { name: 'Ocean Teal', primary: '#0e7490', secondary: '#082f3a', accent: '#fb923c', surface: '#f1f8fa' },
   { name: 'Graphite', primary: '#334155', secondary: '#0f172a', accent: '#38bdf8', surface: '#f5f7fa' },
+  { name: 'Metro Orange', primary: '#ea580c', secondary: '#1c1008', accent: '#0ea5e9', surface: '#fdf6f1' },
+  { name: 'Midnight Indigo', primary: '#4f46e5', secondary: '#0b0d24', accent: '#f472b6', surface: '#f5f5fe' },
+  { name: 'Safety Green', primary: '#15803d', secondary: '#0a1f12', accent: '#f59e0b', surface: '#f3f9f4' },
+  { name: 'Steel & Gold', primary: '#1e3a5f', secondary: '#0b1522', accent: '#d4a017', surface: '#f4f6f9' },
 ];
 
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);

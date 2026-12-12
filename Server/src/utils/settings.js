@@ -1,6 +1,6 @@
 import { Settings } from '../models/index.js';
 import { defaultSettings } from '../seed/defaults.js';
-import { cleanHtml } from './crud.js';
+import { cleanHtml, stripScriptUrls } from './crud.js';
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 
@@ -42,6 +42,10 @@ export async function updateSettings(section, data) {
   if (section === 'general' && typeof data?.aboutContent === 'string') value = { ...data, aboutContent: cleanHtml(data.aboutContent) };
   if (section === 'pages' && data && typeof data === 'object')
     value = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, typeof v === 'string' ? cleanHtml(v) : v]));
+  value = stripScriptUrls(value && typeof value === 'object' ? JSON.parse(JSON.stringify(value)) : value);
+  if (section === 'contact' && value?.mapEmbed && !/^https:\/\/((www|maps)\.)?google\.[a-z.]+\/maps/i.test(value.mapEmbed)) {
+    throw Object.assign(new Error('Map embed must be a Google Maps https:// link (Google Maps → Share → Embed a map → copy the src address).'), { status: 400 });
+  }
   if (section === 'menu' && !Array.isArray(data)) throw Object.assign(new Error('Menu must be a list'), { status: 400 });
   if (section === 'smtp' && current.smtp?.pass && (!data.pass || data.pass === '********')) {
     value = { ...data, pass: current.smtp.pass }; // keep existing password when masked

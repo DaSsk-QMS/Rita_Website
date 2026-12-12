@@ -87,7 +87,7 @@ export default function Profile() {
             <div><label className="label" htmlFor="pf-cur">Current password</label><input id="pf-cur" type="password" required autoComplete="current-password" className="input" value={pw.currentPassword} onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })} /></div>
             <div>
               <label className="label" htmlFor="pf-new">New password</label>
-              <input id="pf-new" type="password" required minLength={8} autoComplete="new-password" className="input" value={pw.newPassword} onChange={(e) => setPw({ ...pw, newPassword: e.target.value })} />
+              <input id="pf-new" type="password" required minLength={10} autoComplete="new-password" className="input" value={pw.newPassword} onChange={(e) => setPw({ ...pw, newPassword: e.target.value })} />
               {pw.newPassword && (
                 <div className="mt-2">
                   <div className="flex gap-1">{[0, 1, 2, 3].map((i) => <span key={i} className={`h-1.5 flex-1 rounded-full transition ${i < lvl ? LEVELS[lvl][1] : 'bg-slate-200'}`} />)}</div>
@@ -96,7 +96,7 @@ export default function Profile() {
               )}
               <PasswordRules value={pw.newPassword} />
             </div>
-            <div><label className="label" htmlFor="pf-conf">Confirm new password</label><input id="pf-conf" type="password" required minLength={8} autoComplete="new-password" className="input" value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} /></div>
+            <div><label className="label" htmlFor="pf-conf">Confirm new password</label><input id="pf-conf" type="password" required minLength={10} autoComplete="new-password" className="input" value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} /></div>
             <button disabled={busy === 'pw'} className={abtnPrimary}>{busy === 'pw' ? <Spinner className="h-4 w-4" /> : <ShieldCheck size={15} />} Update password</button>
           </form>
         </Panel>

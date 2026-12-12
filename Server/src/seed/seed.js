@@ -1,5 +1,7 @@
 import 'dotenv/config';
+import crypto from 'crypto';
 import { pathToFileURL } from 'url';
+import { passwordProblem } from '../middleware/security.js';
 import {
   User, Settings, Slide, Service, Post, Category, Job, GalleryItem,
   Client, Testimonial, TeamMember, PageSeo, Location,
@@ -32,13 +34,16 @@ export async function ensureSeed({ reset = false } = {}) {
 
   if (!(await User.exists({}))) {
     const email = process.env.ADMIN_EMAIL || 'admin@rita.local';
-    await User.create({
-      name: process.env.ADMIN_NAME || 'Site Administrator',
-      email,
-      password: process.env.ADMIN_PASSWORD || 'Admin@12345',
-      role: 'admin',
-    });
+    let password = process.env.ADMIN_PASSWORD || '';
+    let generated = false;
+    // Never create the first admin with a missing, weak or well-known password in production.
+    if (process.env.NODE_ENV === 'production' && passwordProblem(password)) {
+      password = `Rita-${crypto.randomBytes(9).toString('base64url')}9a`;
+      generated = true;
+    } else if (!password) password = 'Admin@12345678'; // local development only
+    await User.create({ name: process.env.ADMIN_NAME || 'Site Administrator', email, password, role: 'admin' });
     console.log(`👤 Admin user created: ${email}  (change the password after first login)`);
+    if (generated) console.log(`🔑 ADMIN_PASSWORD was missing or weak, so a one-time password was generated: ${password}`);
   }
 
   if (!(await Settings.exists({ key: 'site' }))) {

@@ -5,7 +5,18 @@ export default function Enquiries() {
     <LeadsManager
       endpoint="/admin/enquiries"
       title="Enquiries"
-      statuses={['new', 'in-progress', 'closed', 'spam']}
+      subtitle="Sales pipeline"
+      statuses={['new', 'contacted', 'qualified', 'proposal', 'won', 'lost', 'in-progress', 'closed', 'spam']}
+      workflow={{
+        board: ['new', 'contacted', 'qualified', 'proposal', 'won', 'lost'],
+        priority: true, value: true, followUp: true, keepNew: true,
+        templates: [
+          { label: 'Thank you – first response', subject: 'Re: {subject}', status: 'contacted', message: 'Hello {name},\n\nThank you for contacting RITA System Assurance about {subject}. One of our assessors will review your requirement and call you shortly.\n\nTo help us prepare, could you share the project scope, applicable standards (e.g. EN 50126/50128/50129) and the expected timeline?\n\nKind regards,' },
+          { label: 'Request a call', subject: 'Re: {subject} – a quick call', status: 'contacted', message: 'Hello {name},\n\nThank you for your enquiry. Could you suggest two or three convenient times for a 20-minute call this week so we can understand the system boundary and assessment scope?\n\nKind regards,' },
+          { label: 'Proposal sent', subject: 'Proposal – {subject}', status: 'proposal', message: 'Hello {name},\n\nPlease find our proposal for {subject} attached / below. It covers scope, deliverables, schedule and commercials.\n\nWe would be glad to walk you through it. Please let us know a suitable time.\n\nKind regards,' },
+          { label: 'Follow-up on proposal', subject: 'Following up – {subject}', message: 'Hello {name},\n\nI wanted to follow up on the proposal we shared for {subject}. Do you have any questions, or would you like us to adjust the scope?\n\nKind regards,' },
+        ],
+      }}
       exportUrl="/admin/enquiries/export/csv"
       canReply
       renderSummary={(e) => (

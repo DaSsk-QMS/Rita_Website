@@ -25,11 +25,11 @@ export function sanitizeInput(req, res, next) {
 /** Returns an error message, or '' when the password meets the policy. */
 export function passwordProblem(pw) {
   const p = String(pw || '');
-  if (p.length < 8) return 'Password must be at least 8 characters';
+  if (p.length < 10) return 'Password must be at least 10 characters';
   if (p.length > 128) return 'Password is too long';
   if (!/[a-z]/.test(p) || !/[A-Z]/.test(p)) return 'Password must contain upper- and lower-case letters';
   if (!/\d/.test(p)) return 'Password must contain at least one number';
-  if (/^(password|admin|welcome|qwerty)/i.test(p)) return 'Password is too easy to guess';
+  if (/^(password|admin|welcome|qwerty|rita|12345)/i.test(p) || /^Admin@12345$/.test(p)) return 'Password is too easy to guess';
   return '';
 }
 

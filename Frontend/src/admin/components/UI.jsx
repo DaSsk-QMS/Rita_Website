@@ -97,6 +97,8 @@ const BADGE = {
   spam: 'bg-slate-200 text-slate-600', reviewing: 'bg-amber-100 text-amber-700', shortlisted: 'bg-violet-100 text-violet-700',
   interview: 'bg-cyan-100 text-cyan-700', rejected: 'bg-red-100 text-red-700', hired: 'bg-green-100 text-green-700',
   published: 'bg-green-100 text-green-700', draft: 'bg-slate-200 text-slate-600', reviewed: 'bg-amber-100 text-amber-700', archived: 'bg-slate-200 text-slate-500', true: 'bg-green-100 text-green-700',
+  contacted: 'bg-sky-100 text-sky-700', qualified: 'bg-violet-100 text-violet-700', proposal: 'bg-amber-100 text-amber-700',
+  won: 'bg-emerald-100 text-emerald-700', lost: 'bg-rose-100 text-rose-600', offered: 'bg-teal-100 text-teal-700', withdrawn: 'bg-slate-200 text-slate-500',
   false: 'bg-slate-200 text-slate-600', admin: 'bg-violet-100 text-violet-700', editor: 'bg-blue-100 text-blue-700',
 };
 export function Badge({ value, label }) {

@@ -17,6 +17,7 @@ const MediaLibrary = lazy(() => import('./pages/MediaLibrary.jsx'));
 const Profile = lazy(() => import('./pages/Profile.jsx'));
 const FeedbackAdmin = lazy(() => import('./pages/Feedback.jsx'));
 const Security = lazy(() => import('./pages/Security.jsx'));
+const Health = lazy(() => import('./pages/Health.jsx'));
 
 function PostsManager() {
   const [cats, setCats] = useState([]);
@@ -64,6 +65,7 @@ export default function AdminApp() {
           <Route path="media" element={<MediaLibrary />} />
           <Route path="settings/:tab?" element={<Settings />} />
           <Route path="users" element={<Guard role="admin">{R('users')}</Guard>} />
+          <Route path="health" element={<Guard role="admin"><Health /></Guard>} />
           <Route path="security" element={<Guard role="admin"><Security /></Guard>} />
           <Route path="profile" element={<Profile />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />

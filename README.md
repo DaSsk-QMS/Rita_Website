@@ -43,6 +43,22 @@ npm start          # node Server/src/server.js
 Environment variables: `NODE_ENV=production`, `JWT_SECRET` (32+ random chars), `DB_HOST`, `DB_PORT`, `DB_NAME`,
 `DB_USER`, `DB_PASSWORD`, `CLIENT_URL=https://yourdomain.com`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, optional `UPLOAD_DIR` and SMTP.
 
+## Admin panel highlights
+- **Enquiries** — sales pipeline (new → contacted → qualified → proposal → won/lost) as a list or drag-and-drop board,
+  with owner, priority, estimated value, follow-up dates, activity timeline, notes and email templates.
+- **Job Applications** — hiring pipeline (new → reviewing → shortlisted → interview → offered → hired/rejected),
+  candidate rating, interview date/mode, resume download and candidate email templates.
+- **Dashboard** — today's follow-ups, upcoming interviews, traffic and a site-health score.
+- **Site Health** (admin) — checks configuration, placeholders, SEO, missing images, email, security and server status, with a "Fix" link for each issue.
+- **Theme** — colours/presets, fonts, button shape, page-change animation, cursor glow, hero background pattern and alignment.
+
+## Security notes
+- In production a missing/weak `ADMIN_PASSWORD` is ignored: a one-time admin password is generated and printed in the server log.
+- Leave `JWT_SECRET` empty to let the server generate and store a strong key.
+- A Content-Security-Policy is sent by default (`CSP=off` disables it in an emergency).
+- Uploads are checked by type and extension; resumes are never publicly served.
+- Set `UPLOAD_DIR` to a folder outside the app so redeploys do not delete uploaded images.
+
 ## Notes
 - `.env` files are not committed. Use the `.env.example` files as templates.
 - Change the default admin password after first login.

@@ -64,6 +64,11 @@ const settingsSchema = new Schema(
 );
 export const Settings = model('Settings', settingsSchema);
 
+// ---------- Workflow stages ----------
+// Enquiries: sales pipeline. 'in-progress' and 'closed' are kept for records created before the pipeline.
+export const ENQUIRY_STATUSES = ['new', 'contacted', 'qualified', 'proposal', 'won', 'lost', 'in-progress', 'closed', 'spam'];
+export const APPLICATION_STATUSES = ['new', 'reviewing', 'shortlisted', 'interview', 'offered', 'hired', 'rejected', 'withdrawn'];
+
 // ---------- Content ----------
 export const Slide = model(
   'Slide',
@@ -184,10 +189,16 @@ export const Application = model(
       resume: String,
       status: {
         type: String,
-        enum: ['new', 'reviewing', 'shortlisted', 'interview', 'rejected', 'hired'],
+        enum: APPLICATION_STATUSES,
         default: 'new',
       },
       notes: String,
+      rating: { type: Number, default: 0 }, // recruiter score 0–5
+      interviewAt: Date,
+      interviewMode: String, // In person / Video call / Phone
+      assignedTo: String, // user id of the recruiter
+      assignedName: String,
+      timeline: { type: Array, default: [] }, // [{ at, by, type, text }]
     },
     opts
   )
@@ -204,10 +215,16 @@ export const Enquiry = model(
       subject: String,
       service: String,
       message: { type: String, required: true },
-      status: { type: String, enum: ['new', 'in-progress', 'closed', 'spam'], default: 'new' },
+      status: { type: String, enum: ENQUIRY_STATUSES, default: 'new' },
       notes: String,
       source: { type: String, default: 'contact' },
       ip: String,
+      priority: { type: String, enum: ['low', 'normal', 'high', 'urgent'], default: 'normal' },
+      assignedTo: String, // user id of the owner
+      assignedName: String,
+      followUpAt: Date,
+      value: { type: Number, default: 0 }, // estimated deal value (INR)
+      timeline: { type: Array, default: [] }, // [{ at, by, type, text }]
     },
     opts
   )

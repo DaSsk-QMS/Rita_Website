@@ -206,7 +206,7 @@ export function ForgotPassword() {
 }
 
 export const PASSWORD_RULES = [
-  ['At least 8 characters', (p) => p.length >= 8],
+  ['At least 10 characters', (p) => p.length >= 10],
   ['Upper- and lower-case letters', (p) => /[a-z]/.test(p) && /[A-Z]/.test(p)],
   ['At least one number', (p) => /\d/.test(p)],
 ];

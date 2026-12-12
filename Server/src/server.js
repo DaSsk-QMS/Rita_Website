@@ -47,8 +47,29 @@ async function ensureJwtSecret() {
 const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
+const isProd = process.env.NODE_ENV === 'production';
+// Content-Security-Policy for the website: scripts only from this site (+ Google Analytics),
+// so an injected <script> or javascript: link cannot run. Set CSP=off to disable in an emergency.
+const csp = process.env.CSP === 'off' ? false : {
+  useDefaults: false,
+  directives: {
+    defaultSrc: ["'self'"],
+    scriptSrc: ["'self'", 'https://www.googletagmanager.com'],
+    styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+    fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+    imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+    connectSrc: ["'self'", 'https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://www.googletagmanager.com'],
+    frameSrc: ['https://www.google.com', 'https://maps.google.com', 'https://www.youtube.com', 'https://www.youtube-nocookie.com', 'https://player.vimeo.com'],
+    mediaSrc: ["'self'", 'https:'],
+    objectSrc: ["'none'"],
+    baseUri: ["'self'"],
+    formAction: ["'self'"],
+    frameAncestors: ["'self'"],
+    ...(isProd ? { upgradeInsecureRequests: [] } : {}),
+  },
+};
 app.use(helmet({
-  contentSecurityPolicy: false, // the SPA loads Google Fonts/Maps/YouTube; a strict CSP is applied to uploads below
+  contentSecurityPolicy: csp, // uploads get an even stricter sandboxed CSP below
   crossOriginResourcePolicy: { policy: 'cross-origin' },
   crossOriginEmbedderPolicy: false,
   referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
@@ -56,9 +77,11 @@ app.use(helmet({
 }));
 app.use((req, res, next) => { res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()'); next(); });
 const origins = (process.env.CLIENT_URL || '').split(',').map((s) => s.trim()).filter(Boolean);
-app.use(cors({ origin: origins.length ? origins : true }));
+// Production without CLIENT_URL: same-origin only (the site and API are served by this one app).
+app.use(cors({ origin: origins.length ? origins : !isProd, maxAge: 600 }));
 app.use(compression());
 app.use(express.json({ limit: '2mb' }));
+app.use('/api', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(sanitizeInput);
 if (process.env.NODE_ENV !== 'test') app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));

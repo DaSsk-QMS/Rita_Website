@@ -11,6 +11,32 @@ import { PageLoader } from '../ui/Loaders.jsx';
 import { Logo } from '../ui/Common.jsx';
 import { SiteSchema } from '../ui/Seo.jsx';
 
+/** Soft light that follows the mouse (Admin › Theme › Motion). Desktop pointers only. */
+function CursorGlow() {
+  const { settings } = useSite();
+  const t = settings.theme || {};
+  const [pos, setPos] = useState(null);
+  const on = t.cursorGlow !== false && t.animations !== false;
+  useEffect(() => {
+    if (!on || !window.matchMedia('(pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    let raf = 0;
+    const move = (e) => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setPos({ x: e.clientX, y: e.clientY })); };
+    window.addEventListener('pointermove', move, { passive: true });
+    return () => { window.removeEventListener('pointermove', move); cancelAnimationFrame(raf); };
+  }, [on]);
+  if (!on || !pos) return null;
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[70] mix-blend-soft-light transition-opacity duration-500"
+      style={{ background: `radial-gradient(520px circle at ${pos.x}px ${pos.y}px, color-mix(in srgb, var(--c-accent) 35%, transparent), transparent 65%)` }} />
+  );
+}
+
+const PAGE_VARIANTS = {
+  fade: { initial: { opacity: 0 }, animate: { opacity: 1 } },
+  slide: { initial: { opacity: 0, y: 28 }, animate: { opacity: 1, y: 0 } },
+  zoom: { initial: { opacity: 0, scale: 0.985 }, animate: { opacity: 1, scale: 1 } },
+};
+
 function ScrollProgress() {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
@@ -126,18 +152,26 @@ export default function PublicLayout() {
     window.scrollTo({ top: 0, behavior: 'instant' });
     trackPageView(pathname);
   }, [pathname]);
+  useEffect(() => { document.documentElement.classList.toggle('glass-cards', !!settings.theme?.glassCards); }, [settings.theme?.glassCards]);
 
   if (settings.general?.maintenanceMode) return <Maintenance />;
+  const theme = settings.theme || {};
+  const pv = theme.animations === false ? null : PAGE_VARIANTS[theme.pageTransition || 'fade'];
 
   return (
     <>
       <SiteSchema />
       <Preloader />
-      <ScrollProgress />
+      {theme.scrollProgress !== false && <ScrollProgress />}
+      <CursorGlow />
       <Header />
       <main className="min-h-screen">
         <Suspense fallback={<div className="pt-40"><PageLoader /></div>}>
-          <Outlet />
+          {pv ? (
+            <motion.div key={pathname} initial={pv.initial} animate={pv.animate} transition={{ duration: 0.55 * (Number(theme.animationSpeed) || 1), ease: [0.22, 1, 0.36, 1] }}>
+              <Outlet />
+            </motion.div>
+          ) : <Outlet />}
         </Suspense>
       </main>
       <Footer />

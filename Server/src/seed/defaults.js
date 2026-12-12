@@ -119,6 +119,12 @@ export const defaultSettings = {
     spotlight: true, // cursor glow on cards
     heroOverlay: 85, // 0–100 darkness of hero image overlay
     darkFooter: true,
+    pageTransition: 'fade', // fade | slide | zoom | none
+    cursorGlow: true, // soft light that follows the mouse
+    heroPattern: 'rails', // rails | grid | dots | none
+    heroAlign: 'left', // left | center
+    scrollProgress: true,
+    glassCards: false, // frosted-glass look for cards on dark sections
   },
   seo: {
     siteUrl: 'http://localhost:5173',

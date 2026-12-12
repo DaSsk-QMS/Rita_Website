@@ -164,18 +164,18 @@ export default function Header() {
             </nav>
 
             <div className="flex items-center gap-2">
-              <VisitBadge count={visits} className={`rounded-full px-3 py-2 text-xs sm:text-sm ${transparent ? 'bg-white/10 text-white' : 'bg-primary/5 text-primary'}`} />
+              {g.showVisitorCounter !== false && <span className="hidden min-[1380px]:inline-flex"><VisitBadge count={visits} className={`rounded-full px-3 py-2 text-xs ${transparent ? 'bg-white/10 text-white backdrop-blur' : 'bg-primary/5 text-primary'}`} /></span>}
               <button onClick={() => setSearch(true)} aria-label="Search" className={`grid h-11 w-11 place-items-center rounded-full transition ${transparent ? 'text-white hover:bg-white/10' : 'text-secondary hover:bg-surface'}`}>
                 <Search size={20} />
               </button>
               {showLogin && (
                 <Link to={loginTo} title={user ? 'Go to admin dashboard' : 'Admin login'}
-                  className={`hidden items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold transition md:inline-flex ${transparent ? 'border-white/30 text-white hover:bg-white hover:text-secondary' : 'border-primary/20 text-primary hover:bg-primary hover:text-white'}`}>
+                  className={`hidden items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2.5 text-sm font-semibold transition md:inline-flex xl:hidden 2xl:inline-flex ${transparent ? 'border-white/30 text-white hover:bg-white hover:text-secondary' : 'border-primary/20 text-primary hover:bg-primary hover:text-white'}`}>
                   <LoginIcon size={16} /> {loginLabel}
                 </Link>
               )}
               {g.headerCtaText !== '' && (
-                <Link to={g.headerCtaLink || '/contact'} className="btn-accent hidden !py-2.5 sm:inline-flex">
+                <Link to={g.headerCtaLink || '/contact'} className="btn-accent hidden whitespace-nowrap !py-2.5 sm:inline-flex">
                   {g.headerCtaText || 'Get a Quote'} <ArrowRight size={16} />
                 </Link>
               )}

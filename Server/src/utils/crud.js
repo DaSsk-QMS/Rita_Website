@@ -19,6 +19,19 @@ const sanitizeOpts = {
 };
 export const cleanHtml = (html) => sanitizeHtml(html || '', sanitizeOpts);
 
+/** Blanks script URLs (javascript:, vbscript:, data:text/html) anywhere in an object, so a link,
+ *  image or map field saved from the admin can never run code in a visitor's browser. */
+const BAD_URL = /^\s*(javascript|vbscript|data:(?!image\/(png|jpe?g|gif|webp|avif);))/i;
+export function stripScriptUrls(value, depth = 0) {
+  if (depth > 8 || value === null || value === undefined) return value;
+  if (typeof value === 'string') return BAD_URL.test(value.replace(/[\u0000-\u001f]/g, '')) ? '' : value;
+  if (Array.isArray(value)) return value.map((v) => stripScriptUrls(v, depth + 1));
+  if (typeof value === 'object' && !(value instanceof Date)) {
+    for (const k of Object.keys(value)) value[k] = stripScriptUrls(value[k], depth + 1);
+  }
+  return value;
+}
+
 export const makeSlug = (s) => slugify(String(s || ''), { lower: true, strict: true }).slice(0, 90) || 'item';
 
 export async function uniqueSlug(Model, base, excludeId) {
@@ -68,6 +81,7 @@ export function crudRouter(Model, options = {}) {
     delete data.updatedAt;
     delete data.__v;
     for (const f of HTML_FIELDS) if (typeof data[f] === 'string') data[f] = cleanHtml(data[f]);
+    stripScriptUrls(data);
     if (slugFrom) {
       const base = data.slug || data[slugFrom];
       if (base) data.slug = await uniqueSlug(Model, base, id);

@@ -4,7 +4,9 @@ import path from 'path';
 import {
   User, Slide, Service, Post, Category, Job, Application, Enquiry, GalleryItem,
   Client, Testimonial, TeamMember, Subscriber, PageSeo, Media, Visit, Feedback, Location, Activity,
+  ENQUIRY_STATUSES, APPLICATION_STATUSES,
 } from '../models/index.js';
+import { siteHealth } from '../utils/health.js';
 import { protect, authorize } from '../middleware/auth.js';
 import { auditWrites, passwordProblem } from '../middleware/security.js';
 import { uploadImage, UPLOAD_DIR } from '../middleware/upload.js';
@@ -15,6 +17,8 @@ import { sendMail, verifySmtp, layout, esc } from '../utils/email.js';
 const r = Router();
 r.use(protect, authorize('admin', 'editor'), auditWrites);
 const adminOnly = authorize('admin');
+const ROLES = ['admin', 'editor'];
+const isEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || ''));
 
 // ---------- Generic content resources ----------
 r.use('/slides', crudRouter(Slide, { searchFields: ['title', 'subtitle'], filterFields: ['active'] }));
@@ -49,6 +53,94 @@ r.get('/applications/export/csv', exportCsv(Application, ['createdAt', 'jobTitle
 r.get('/feedback/export/csv', exportCsv(Feedback, ['createdAt', 'name', 'email', 'phone', 'company', 'designation', 'category', 'service', 'rating', 'nps', 'message', 'consent', 'status', 'notes'], 'feedback'));
 r.get('/subscribers/export/csv', exportCsv(Subscriber, ['createdAt', 'email', 'active'], 'subscribers'));
 
+
+// ---------- Lead workflows (enquiry pipeline, hiring pipeline) ----------
+// Updates are whitelisted and every change of stage, owner, priority or date is written to the record's timeline.
+const MAX_TIMELINE = 200;
+const pushTimeline = (doc, req, type, text) => {
+  const list = Array.isArray(doc.timeline) ? [...doc.timeline] : [];
+  list.push({ at: new Date().toISOString(), by: req.user.name, type, text: String(text).slice(0, 2000) });
+  doc.timeline = list.slice(-MAX_TIMELINE);
+};
+const dateStr = (d) => (d ? new Date(d).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) : 'none');
+
+function workflowRoutes(path, Model, { statuses, fields }) {
+  r.put(`/${path}/:id`, asyncH(async (req, res) => {
+    const doc = await Model.findById(req.params.id);
+    if (!doc) return res.status(404).json({ message: 'Not found' });
+    const b = req.body || {};
+    if (b.status !== undefined && b.status !== doc.status) {
+      if (!statuses.includes(b.status)) return res.status(400).json({ message: 'Unknown status' });
+      pushTimeline(doc, req, 'status', `Stage changed from “${doc.status}” to “${b.status}”`);
+      doc.status = b.status;
+    }
+    if (b.assignedTo !== undefined && String(b.assignedTo || '') !== String(doc.assignedTo || '')) {
+      const u = b.assignedTo ? await User.findById(b.assignedTo).lean() : null;
+      doc.assignedTo = u ? String(u._id) : '';
+      doc.assignedName = u?.name || '';
+      pushTimeline(doc, req, 'assign', u ? `Assigned to ${u.name}` : 'Unassigned');
+    }
+    for (const [key, kind] of Object.entries(fields)) {
+      if (b[key] === undefined) continue;
+      let v = b[key];
+      if (kind === 'date') v = v ? new Date(v) : null;
+      if (kind === 'date' && v && Number.isNaN(v.getTime())) return res.status(400).json({ message: `Invalid ${key}` });
+      if (kind === 'number') v = Math.max(0, Number(v) || 0);
+      if (kind === 'text') v = String(v || '').slice(0, 5000);
+      if (Array.isArray(kind) && !kind.includes(v)) return res.status(400).json({ message: `Invalid ${key}` });
+      const before = doc[key];
+      const same = kind === 'date' ? (before ? new Date(before).getTime() : 0) === (v ? v.getTime() : 0) : String(before ?? '') === String(v ?? '');
+      if (same) continue;
+      doc[key] = v;
+      if (key === 'notes') continue; // free notes are not logged line by line
+      const label = { priority: 'Priority', followUpAt: 'Follow-up', interviewAt: 'Interview', value: 'Estimated value', rating: 'Rating', interviewMode: 'Interview mode' }[key] || key;
+      pushTimeline(doc, req, key, `${label} set to ${kind === 'date' ? dateStr(v) : v || 'none'}`);
+    }
+    await doc.save();
+    res.json(doc);
+  }));
+
+  r.post(`/${path}/:id/note`, asyncH(async (req, res) => {
+    const text = String(req.body?.text || '').trim();
+    if (!text) return res.status(400).json({ message: 'Write a note first' });
+    const doc = await Model.findById(req.params.id);
+    if (!doc) return res.status(404).json({ message: 'Not found' });
+    pushTimeline(doc, req, 'note', text);
+    await doc.save();
+    res.json(doc);
+  }));
+
+  r.get(`/${path}/pipeline/summary`, asyncH(async (req, res) => {
+    const now = new Date();
+    const rows = await Model.find({}).select('status value followUpAt interviewAt assignedTo').lean();
+    const byStatus = Object.fromEntries(statuses.map((st) => [st, { count: 0, value: 0 }]));
+    let overdue = 0; let dueToday = 0; let upcoming = 0;
+    const end = new Date(); end.setHours(23, 59, 59, 999);
+    for (const row of rows) {
+      const b = byStatus[row.status] || (byStatus[row.status] = { count: 0, value: 0 });
+      b.count += 1; b.value += Number(row.value) || 0;
+      const due = row.followUpAt || row.interviewAt;
+      if (due && !['won', 'lost', 'closed', 'spam', 'hired', 'rejected', 'withdrawn'].includes(row.status)) {
+        const d = new Date(due);
+        if (d < now) overdue += 1; else if (d <= end) dueToday += 1; else upcoming += 1;
+      }
+    }
+    res.json({ byStatus, total: rows.length, overdue, dueToday, upcoming });
+  }));
+}
+
+workflowRoutes('enquiries', Enquiry, {
+  statuses: ENQUIRY_STATUSES,
+  fields: { priority: ['low', 'normal', 'high', 'urgent'], followUpAt: 'date', value: 'number', notes: 'text' },
+});
+workflowRoutes('applications', Application, {
+  statuses: APPLICATION_STATUSES,
+  fields: { rating: 'number', interviewAt: 'date', interviewMode: 'text', notes: 'text' },
+});
+
+// People who can own an enquiry or an application
+r.get('/staff', asyncH(async (req, res) => res.json(await User.find({ active: true }).select('name email role').sort({ name: 1 }).lean())));
+
 r.use('/enquiries', crudRouter(Enquiry, { searchFields: ['name', 'email', 'company', 'subject', 'message'], filterFields: ['status'], sort: { createdAt: -1 }, allowCreate: false }));
 r.use('/applications', crudRouter(Application, { searchFields: ['name', 'email', 'jobTitle'], filterFields: ['status', 'jobTitle'], sort: { createdAt: -1 }, allowCreate: false }));
 r.use('/feedback', crudRouter(Feedback, { searchFields: ['name', 'email', 'company', 'message', 'service'], filterFields: ['status', 'category'], sort: { createdAt: -1 }, allowCreate: false }));
@@ -77,10 +169,32 @@ r.post(
     const html = layout(settings, `Hello ${enquiry.name},`, `<div style="white-space:pre-wrap;font-size:14px;line-height:1.6">${esc(message || '')}</div>`);
     const result = await sendMail({ to: enquiry.email, subject: subject || `Re: ${enquiry.subject || 'Your enquiry'}`, html });
     if (!result.sent) return res.status(400).json({ message: result.skipped ? 'SMTP is not configured (Settings → Email).' : result.error });
-    enquiry.status = enquiry.status === 'new' ? 'in-progress' : enquiry.status;
-    enquiry.notes = `${enquiry.notes ? `${enquiry.notes}\n` : ''}[${new Date().toLocaleString()}] Replied by ${req.user.name}`;
+    if (enquiry.status === 'new') enquiry.status = 'contacted';
+    pushTimeline(enquiry, req, 'email', `Email sent: “${subject || `Re: ${enquiry.subject || 'Your enquiry'}`}”\n\n${message || ''}`);
     await enquiry.save();
     res.json({ message: 'Reply sent', item: enquiry, enquiry });
+  })
+);
+
+// Email a job applicant from the admin panel (status updates, interview invitations, offers…)
+r.post(
+  '/applications/:id/reply',
+  asyncH(async (req, res) => {
+    const app = await Application.findById(req.params.id);
+    if (!app) return res.status(404).json({ message: 'Not found' });
+    const settings = await getSettings();
+    const { subject, message, status } = req.body || {};
+    if (!String(message || '').trim()) return res.status(400).json({ message: 'Write a message first' });
+    const html = layout(settings, `Hello ${app.name},`, `<div style="white-space:pre-wrap;font-size:14px;line-height:1.6">${esc(message)}</div>`);
+    const result = await sendMail({ to: app.email, subject: subject || `Your application – ${app.jobTitle}`, html });
+    if (!result.sent) return res.status(400).json({ message: result.skipped ? 'SMTP is not configured (Settings → Email).' : result.error });
+    if (status && APPLICATION_STATUSES.includes(status) && status !== app.status) {
+      pushTimeline(app, req, 'status', `Stage changed from “${app.status}” to “${status}”`);
+      app.status = status;
+    }
+    pushTimeline(app, req, 'email', `Email sent: “${subject || `Your application – ${app.jobTitle}`}”\n\n${message}`);
+    await app.save();
+    res.json({ message: 'Email sent', item: app });
   })
 );
 
@@ -180,14 +294,17 @@ r.post(
 // ---------- Users (admin only) ----------
 const users = Router();
 users.use(adminOnly);
-users.get('/', asyncH(async (req, res) => res.json({ items: await User.find().sort({ createdAt: 1 }).lean() })));
+users.get('/', asyncH(async (req, res) => res.json({ items: (await User.find().sort({ createdAt: 1 }).lean()).map(({ password, resetToken, resetExpires, ...u }) => u) })));
 users.post(
   '/',
   asyncH(async (req, res) => {
     const { name, email, password, role, active } = req.body;
     const problem = passwordProblem(password);
     if (problem) return res.status(400).json({ message: problem });
-    const u = await User.create({ name, email, password, role, active });
+    if (!isEmail(email) || !String(name || '').trim()) return res.status(400).json({ message: 'Name and a valid email are required' });
+    if (role && !ROLES.includes(role)) return res.status(400).json({ message: 'Unknown role' });
+    if (await User.exists({ email: String(email).toLowerCase().trim() })) return res.status(409).json({ message: 'A user with this email already exists' });
+    const u = await User.create({ name: String(name).trim().slice(0, 120), email, password, role: role || 'editor', active: active !== false });
     res.status(201).json(u.toJSON());
   })
 );
@@ -199,8 +316,13 @@ users.put(
     const { name, email, role, active, password } = req.body;
     if (String(u._id) === String(req.user._id) && (role !== 'admin' || active === false))
       return res.status(400).json({ message: 'You cannot demote or deactivate yourself' });
-    const revoke = (role && role !== u.role) || (active === false && u.active) || !!password;
-    Object.assign(u, { name, email, role, active });
+    if (role !== undefined && !ROLES.includes(role)) return res.status(400).json({ message: 'Unknown role' });
+    if (email !== undefined && !isEmail(email)) return res.status(400).json({ message: 'Enter a valid email' });
+    const revoke = (role && role !== u.role) || (active === false && u.active) || !!password || (email && email.toLowerCase() !== u.email);
+    if (typeof name === 'string' && name.trim()) u.name = name.trim().slice(0, 120);
+    if (email) u.email = String(email).toLowerCase().trim();
+    if (role) u.role = role;
+    if (typeof active === 'boolean') u.active = active;
     if (password) {
       const problem = passwordProblem(password);
       if (problem) return res.status(400).json({ message: problem });
@@ -273,12 +395,17 @@ r.get(
         strongSecret: secret.length >= 32 && !/change|dev-only/i.test(secret),
         production: process.env.NODE_ENV === 'production',
         https: req.secure || req.headers['x-forwarded-proto'] === 'https',
-        defaultPasswordChanged: defaultAdmin ? !(await defaultAdmin.matchPassword(process.env.ADMIN_PASSWORD || 'Admin@12345')) : true,
+        defaultPasswordChanged: defaultAdmin
+          ? !(await defaultAdmin.matchPassword(process.env.ADMIN_PASSWORD || 'Admin@12345678')) && !(await defaultAdmin.matchPassword('Admin@12345'))
+          : true,
         smtp: !!(await getSettings()).smtp?.host || !!process.env.SMTP_HOST,
       },
     });
   })
 );
+
+// ---------- Site health (admin only) ----------
+r.get('/health', adminOnly, asyncH(async (req, res) => res.json(await siteHealth(req))));
 
 // ---------- Dashboard & analytics ----------
 r.get(
@@ -298,13 +425,21 @@ r.get(
         Location.countDocuments({ active: true }),
         Feedback.find().sort({ createdAt: -1 }).limit(4).lean(),
       ]);
+    const [openEnq, interviews] = await Promise.all([
+      Enquiry.find({ status: { $nin: ['won', 'lost', 'closed', 'spam'] } }).select('name company status priority followUpAt assignedName service').lean(),
+      Application.find({ status: 'interview' }).select('name jobTitle interviewAt interviewMode').lean(),
+    ]);
+    const followUps = openEnq.filter((e) => e.followUpAt).sort((a, b) => new Date(a.followUpAt) - new Date(b.followUpAt)).slice(0, 6);
+    const upcomingInterviews = interviews.filter((a) => a.interviewAt && new Date(a.interviewAt) > new Date(Date.now() - 864e5))
+      .sort((a, b) => new Date(a.interviewAt) - new Date(b.interviewAt)).slice(0, 5);
     res.json({
       counts: {
         enquiries, newEnquiries, applications, newApplications, posts, services, subscribers, jobs,
         feedback, newFeedback, locations,
         avgRating: ratingAgg[0]?.avg ? +ratingAgg[0].avg.toFixed(1) : 0,
       },
-      recentEnquiries, recentApplications, recentFeedback,
+      recentEnquiries, recentApplications, recentFeedback, followUps, upcomingInterviews,
+      pipeline: { open: openEnq.length, overdue: openEnq.filter((e) => e.followUpAt && new Date(e.followUpAt) < new Date()).length, urgent: openEnq.filter((e) => ['high', 'urgent'].includes(e.priority)).length },
     });
   })
 );
